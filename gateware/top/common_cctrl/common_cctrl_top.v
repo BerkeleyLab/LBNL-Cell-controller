@@ -782,7 +782,6 @@ wire [31:0] FOFB_SETPOINT_AXIS_TDATA;
 fofbDSP #(.RESULT_COUNT(CFG_CHANNEL_COUNT),
           .FOFB_MATRIX_ADDR_WIDTH(CFG_FOFB_MATRIX_ADDR_WIDTH),
           .MATMUL_DEBUG("false"),
-          .FIR_DEBUG("false"),
           .TX_AXIS_DEBUG("false"))
   fofbDSP (
     .clk(sysClk),

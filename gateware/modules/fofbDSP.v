@@ -8,7 +8,6 @@ module fofbDSP #(
     parameter MATRIX_MULTIPLY_RESULT_WIDTH = 26,
     parameter FOFB_MATRIX_ADDR_WIDTH       = -1,
     parameter MATMUL_DEBUG                 = "false",
-    parameter FIR_DEBUG                    = "false",
     parameter TX_AXIS_DEBUG                = "false") (
     input  wire                             clk,
     input  wire                             csrStrobe,
@@ -86,8 +85,7 @@ fofbCalc #(
     .RESULT_WIDTH(MATRIX_MULTIPLY_RESULT_WIDTH),
     .MATRIX_COLUMN_WIDTH(FOFB_MATRIX_ADDR_WIDTH),
     .COEFFICIENT_WIDTH(COEFFICIENT_WIDTH),
-    .MATMUL_DEBUG(MATMUL_DEBUG),
-    .FIR_DEBUG(FIR_DEBUG))
+    .MATMUL_DEBUG(MATMUL_DEBUG))
         fofbCalc (.clk(clk),
                   .coefficientWriteStrobe(matrixWriteStrobe),
                   .firReloadStrobe(firReloadStrobe),
