@@ -40,14 +40,9 @@ localparam MULTIPLIER_LATENCY  = 4;
 wire [3:0] csrAction = GPIO_OUT[CFG_DSP_CMD_SHIFT+:4];
 
 // Status register
-wire firReloadBusy, firConfigBusy;
-wire firReloadTLASTmissing, firReloadTLASTunexpected;
-assign firStatus = { {28{1'b0}}, firReloadTLASTunexpected,
-                                 firReloadTLASTmissing,
-                                 firConfigBusy,
-                                 firReloadBusy };
+assign firStatus = {32{1'b0}};
 
-// Inverse sensitivity matrix, FIR, and gain coefficient updates
+// Inverse sensitivity matrix, and gain coefficient updates
 reg [COEF_ROWINDEX_WIDTH-1:0] coefficientWriteRow;
 reg                           coefficientWritePlane; // 0=X, 1=Y
 reg [FOFB_MATRIX_ADDR_WIDTH-1:0] coefficientWriteColumn;
@@ -56,8 +51,6 @@ wire  [COEFFICIENT_WIDTH-1:0] coefficientWriteValue = { coefficientHighLatch,
                                             GPIO_OUT[COEFFICIENT_WIDTH/2-1:0] };
 wire matrixWriteStrobe = csrStrobe &&
                               (csrAction == CFG_DSP_CMD_WRITE_MATRIX_ELEMENT);
-wire firReloadStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_FIR_RELOAD);
-wire firConfigStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_FIR_CONFIG);
 
 // DSP/FOFB control
 always @(posedge clk) begin
@@ -88,16 +81,10 @@ fofbCalc #(
     .MATMUL_DEBUG(MATMUL_DEBUG))
         fofbCalc (.clk(clk),
                   .coefficientWriteStrobe(matrixWriteStrobe),
-                  .firReloadStrobe(firReloadStrobe),
-                  .firConfigStrobe(firConfigStrobe),
                   .coefficientWriteRow(coefficientWriteRow),
                   .coefficientWritePlane(coefficientWritePlane),
                   .coefficientWriteColumn(coefficientWriteColumn),
                   .coefficientWriteValue(coefficientWriteValue),
-                  .firReloadBusy(firReloadBusy),
-                  .firConfigBusy(firConfigBusy),
-                  .firReloadTLASTmissing(firReloadTLASTmissing),
-                  .firReloadTLASTunexpected(firReloadTLASTunexpected),
                   .fofbReadoutActive(fofbReadoutActive),
                   .fofbReadoutValid(fofbReadoutValid),
                   .fofbUseFakeData(fofbUseFakeData),
