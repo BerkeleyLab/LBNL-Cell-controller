@@ -1,6 +1,5 @@
 //
 // Multiply position deviations by inverse sensitivity matrix row(s).
-// Apply FIR to matrix multiplication result(s).
 //
 // Matrix Multiplication Scaling
 // =============================
@@ -16,8 +15,8 @@
 //
 // Output Scaling
 // ==============
-// The FIR filter output is clipped to 26 bits so the full scale range
-// is a a little more than +/-32.7 A.
+// The is clipped to 26 bits so the full scale range is a a little more
+// than +/-32.7 A.
 //
 module fofbCalc #(
     parameter RESULT_COUNT        = 1,
@@ -25,21 +24,14 @@ module fofbCalc #(
     parameter COEFFICIENT_WIDTH   = 32,
     parameter MATRIX_COLUMN_WIDTH = 9,
     parameter COEF_ROWS_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT),
-    parameter MATMUL_DEBUG    = "false",
-    parameter FIR_DEBUG       = "false") (
+    parameter MATMUL_DEBUG    = "false") (
     input  wire                                  clk,
 
     input  wire                                  coefficientWriteStrobe,
-    input  wire                                  firReloadStrobe,
-    input  wire                                  firConfigStrobe,
     input  wire            [COEF_ROWS_WIDTH-1:0] coefficientWriteRow,
     input  wire                                  coefficientWritePlane,
     input  wire      [MATRIX_COLUMN_WIDTH-1:0] coefficientWriteColumn,
     input  wire          [COEFFICIENT_WIDTH-1:0] coefficientWriteValue,
-    output reg                                   firReloadBusy,
-    output reg                                   firConfigBusy,
-    output reg                                   firReloadTLASTmissing,
-    output reg                                   firReloadTLASTunexpected,
 
     input  wire                                  fofbReadoutActive,
     input  wire                                  fofbReadoutValid,
@@ -49,7 +41,7 @@ module fofbCalc #(
     input  wire                           [31:0] fofbDSPreadoutY,
     input  wire                           [31:0] fofbDSPreadoutS,
 
-    // Proportional and derivative (FIR) control action -- parallel ouput
+    // parallel ouput
     output reg                                   doutToggle = 0,
     output wire[(RESULT_COUNT*RESULT_WIDTH)-1:0] dout);
 
@@ -85,7 +77,7 @@ reg [1:0] state = ST_IDLE;
 
 reg fofbReadoutActive_d, fofbReadoutValid_d = 0;
 (*mark_debug=MATMUL_DEBUG*)reg accumulate = 0, clear = 0;
-(*mark_debug=FIR_DEBUG*) reg sumValid = 0;
+(*mark_debug=MATMUL_DEBUG*) reg sumValid = 0;
 localparam FAKE_DATA_COUNTER_WIDTH = 12;
 reg [FAKE_DATA_COUNTER_WIDTH-1:0] fakeDataCounter = 0;
 
@@ -140,18 +132,7 @@ always @(posedge clk) begin
     endcase
 end
 
-wire [RESULT_COUNT-1:0] firReloadReady, firConfigReady;
-wire [RESULT_COUNT-1:0] fir_reload_tlast_missing, fir_reload_tlast_unexpected;
-always @(posedge clk) begin
-    firReloadBusy <= |(~firReloadReady);
-    firConfigBusy <= |(~firConfigReady);
-    firReloadTLASTmissing <= |fir_reload_tlast_missing;
-    firReloadTLASTunexpected <= |fir_reload_tlast_unexpected;
-end
-
 // Matrix mulitplication result
-localparam FIR_INPUT_WIDTH = 32;
-wire [RESULT_COUNT*FIR_INPUT_WIDTH-1:0] matrixProduct;
 
 //////////////////////////////////////////////////////////////////////////////
 // Replicated multiply-accumulate operations -- one per output value
@@ -159,7 +140,6 @@ genvar r;
 generate
 for (r = 0 ; r < RESULT_COUNT ; r = r + 1) begin : fofbRow
 localparam MAT_DBG = (r == 0) ? MATMUL_DEBUG : "false";
-localparam FIR_DBG = (r == 0) ? FIR_DEBUG : "false";
 (*mark_debug=MAT_DBG*)wire[COEFFICIENT_WIDTH-1:0]coefficientY,coefficientX;
 wire weaX, weaY;
 assign weaX = coefficientWriteStrobe && (coefficientWritePlane == 0)
@@ -216,70 +196,16 @@ always @(posedge clk)begin
 end
 
 // Clip matrix multiplication result
-localparam FIR_INPUT_WIDTH = 32;
-(*mark_debug=MAT_DBG*) wire [FIR_INPUT_WIDTH-1:0] clippedSum;
+(*mark_debug=MAT_DBG*) wire [RESULT_WIDTH-1:0] clippedSum;
 reduceWidth #(.IWIDTH(SUM_WIDTH-MATMUL_LSB_OFFSET),
-              .OWIDTH(FIR_INPUT_WIDTH))
+              .OWIDTH(RESULT_WIDTH))
                 reduceSum (.I(sum[SUM_WIDTH-1:MATMUL_LSB_OFFSET]),
                            .O(clippedSum));
-assign matrixProduct[r*FIR_INPUT_WIDTH+:FIR_INPUT_WIDTH] = clippedSum;
-
-///////////////////////////////////////////////////////////////////////////////
-// Apply FIR filter
-localparam FIR_OUTPUT_WIDTH = 48;
-(*mark_debug=FIR_DBG*) wire [FIR_INPUT_WIDTH-1:0] fir_S_TDATA;
-(*mark_debug=FIR_DBG*) wire                       fir_S_TVALID;
-(*mark_debug=FIR_DBG*) wire                       fir_S_TREADY;
-assign fir_S_TDATA = clippedSum;
-assign fir_S_TVALID = sumValid;
-(*mark_debug=FIR_DBG*) wire [FIR_OUTPUT_WIDTH-1:0] fir_M_TDATA;
-(*mark_debug=FIR_DBG*) wire                        fir_M_TVALID;
-(*mark_debug=FIR_DBG*) wire [31:0] fir_reload_TDATA;
-(*mark_debug=FIR_DBG*) wire fir_reload_TVALID, fir_reload_TLAST;
-assign fir_reload_TDATA = coefficientWriteValue;
-assign fir_reload_TVALID = firReloadStrobe && (coefficientWriteRow == r);
-assign fir_reload_TLAST = coefficientWritePlane;
-(*mark_debug=FIR_DBG*) wire [7:0] fir_config_TDATA;
-(*mark_debug=FIR_DBG*) wire fir_config_TVALID;
-assign fir_config_TDATA = coefficientWriteValue[7:0];
-assign fir_config_TVALID = firConfigStrobe && (coefficientWriteRow == r);
-`ifndef SIMULATE
-fofbSupplyFilter fir (
-  .aclk(clk),
-  .s_axis_data_tvalid(fir_S_TVALID),
-  .s_axis_data_tready(fir_S_TREADY),
-  .s_axis_data_tdata(fir_S_TDATA),
-  .s_axis_config_tvalid(fir_config_TVALID),
-  .s_axis_config_tready(firConfigReady[r]),
-  .s_axis_config_tdata(fir_config_TDATA),
-  .s_axis_reload_tvalid(fir_reload_TVALID),
-  .s_axis_reload_tready(firReloadReady[r]),
-  .s_axis_reload_tlast(fir_reload_TLAST),
-  .s_axis_reload_tdata(fir_reload_TDATA),
-  .m_axis_data_tvalid(fir_M_TVALID),
-  .m_axis_data_tdata(fir_M_TDATA),
-  .event_s_reload_tlast_missing(fir_reload_tlast_missing[r]),
-  .event_s_reload_tlast_unexpected(fir_reload_tlast_unexpected[r]));
-`endif
-
-// FIR is configured to have output value contain some bits of fraction
-// since this makes the output a multiple of 8 bits as required by AXI.
-localparam FIR_FRACTION_WIDTH = 5;
-localparam FIR_RAW_WIDTH = FIR_OUTPUT_WIDTH-FIR_FRACTION_WIDTH;
-wire [FIR_RAW_WIDTH-1:0] rawFIR;
-(*mark_debug=FIR_DBG*) wire  [RESULT_WIDTH-1:0] clippedFIR;
-// First get rid of the unused least-significant (fraction) bits
-assign rawFIR = fir_M_TDATA[FIR_OUTPUT_WIDTH-1:FIR_FRACTION_WIDTH];
-// Then saturate out the most-significant bits
-reduceWidth #(.IWIDTH(FIR_RAW_WIDTH),
-              .OWIDTH(RESULT_WIDTH))
-                reduceFIR (.I(rawFIR),
-                           .O(clippedFIR));
 
 // Deliver result
-assign dout[RESULT_WIDTH*r+:RESULT_WIDTH] = clippedFIR;
+assign dout[RESULT_WIDTH*r+:RESULT_WIDTH] = clippedSum;
 always @(posedge clk) begin
-    if ((r == 0) && fir_M_TVALID) begin
+    if ((r == 0) && sumValid) begin
         doutToggle <= !doutToggle;
     end
 end
