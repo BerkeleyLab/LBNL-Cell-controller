@@ -28,7 +28,9 @@ all: $(TARGET)_top.bit $(TARGET)_top.mmi
 # Search for .v files here
 vpath %.v $(DSP_DIR)
 vpath %.v $(MODULES_DIR)
+vpath %.sv $(MODULES_DIR)
 vpath %.v $(VENDOR_PLATFORM_DIR)
+vpath %.sv $(VENDOR_PLATFORM_DIR)
 vpath %.v $(FPGA_FAMILY_PLATFORM_DIR)
 vpath %.v $(GW_TOP_COMMON_DIR)
 vpath %.v $(BADGER_DIR)
