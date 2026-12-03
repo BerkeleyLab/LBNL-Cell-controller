@@ -2,6 +2,7 @@ module common_cctrl_top #(
    // Include file is machine generated from C header
   `include "gpioIDX.vh"
   parameter          AURORA_TYPE               = "8b10b",
+  parameter          NUM_BNC_CHANNELS          = 4,
   parameter          EVR_ILA_CHIPSCOPE_DBG     = "FALSE",
   parameter          BPM_TEST_AURORA_ILA_CHIPSCOPE_DBG = "FALSE",
   parameter          FMPS_ILA_CHIPSCOPE_DBG     = "FALSE"
@@ -44,10 +45,15 @@ module common_cctrl_top #(
   inout TWI_SDA,
   inout TWI_SCL,
 
-  input PMOD1_0,
-  output PMOD1_1,
-  input PMOD1_2,
-  output PMOD1_3,
+  // BNC board
+  inout   PMOD1_0,
+  inout   PMOD1_1,
+  inout   PMOD1_2,
+  inout   PMOD1_3,
+  output  PMOD1_4,
+  output  PMOD1_5,
+  output  PMOD1_6,
+  output  PMOD1_7,
 
   output PMOD2_0,
   output PMOD2_1,
@@ -165,17 +171,53 @@ forwardData #(.DATA_WIDTH(64))
               .outClk(sysClk),
               .outData(sysTimestamp));
 
-assign PMOD1_1 = 1'b0;
-assign PMOD1_3 = 1'b0;
-
-assign PMOD2_0 = sysFAmarker;
-assign PMOD2_1 = 1'b0;
-assign PMOD2_2 = sysSetpointValidMarker;
+// LEDs
+assign PMOD2_0 = evrRxLocked;
+assign PMOD2_1 = evrIsSynchronized;
+assign PMOD2_2 = 1'b0;
 assign PMOD2_3 = 1'b0;
+
+// Unused
 assign PMOD2_4 = 1'b0;
 assign PMOD2_5 = 1'b0;
 assign PMOD2_6 = 1'b0;
 assign PMOD2_7 = 1'b0;
+
+//////////////////////////////////////////////////////////////////////////////
+// BNC board
+
+ioGeneric #(
+    .NUM_CHANNELS(NUM_BNC_CHANNELS))
+  ioGenericBNC (
+    .clk(sysClk),
+
+    .user_data_in({
+      1'b1,
+      1'b0,
+      sysSetpointValidMarker,
+      sysFAmarker
+    }),
+
+    //All outputs
+    .user_data_out(),
+
+    .user_dir_in({
+      NUM_BNC_CHANNELS{1'b0}
+    }),
+
+    .io_data_bidir({
+      PMOD1_7,
+      PMOD1_6,
+      PMOD1_5,
+      PMOD1_4
+    }),
+    .io_dir_out({
+      PMOD1_3,
+      PMOD1_2,
+      PMOD1_1,
+      PMOD1_0
+    })
+);
 
 //////////////////////////////////////////////////////////////////////////////
 // Boot Flash
@@ -286,7 +328,6 @@ always @(posedge sysClk) begin
     setpoint_valid_stretch <= setpoint_valid_stretch - 1;
   end
 end
-
 
 //////////////////////////////////////////////////////////////////////////////
 // BPM and cell readout
