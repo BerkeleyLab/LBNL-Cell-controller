@@ -168,9 +168,9 @@ forwardData #(.DATA_WIDTH(64))
 assign PMOD1_1 = 1'b0;
 assign PMOD1_3 = 1'b0;
 
-assign PMOD2_0 = 1'b0;
+assign PMOD2_0 = sysFAmarker;
 assign PMOD2_1 = 1'b0;
-assign PMOD2_2 = 1'b0;
+assign PMOD2_2 = sysSetpointValidMarker;
 assign PMOD2_3 = 1'b0;
 assign PMOD2_4 = 1'b0;
 assign PMOD2_5 = 1'b0;
@@ -271,6 +271,22 @@ always @(posedge sysClk) begin
     sysFAmarker_d <= sysFAmarker;
     sysFAstrobe <= (sysFAmarker && !sysFAmarker_d);
 end
+
+reg [4:0] setpoint_valid_stretch = ~0;
+reg sysSetpointValidMarker = 0;
+always @(posedge sysClk) begin
+  if (FOFB_SETPOINT_AXIS_TVALID) begin
+    setpoint_valid_stretch <= ~0;
+    sysSetpointValidMarker <= 1;
+  end
+  else if (setpoint_valid_stretch == 0) begin
+    sysSetpointValidMarker <= 0;
+  end
+  else begin
+    setpoint_valid_stretch <= setpoint_valid_stretch - 1;
+  end
+end
+
 
 //////////////////////////////////////////////////////////////////////////////
 // BPM and cell readout
