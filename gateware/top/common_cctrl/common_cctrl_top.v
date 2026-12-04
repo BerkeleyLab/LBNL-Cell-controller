@@ -192,9 +192,9 @@ ioGeneric #(
     .clk(sysClk),
 
     .user_data_in({
-      1'b1,
-      1'b0,
-      sysSetpointValidMarker,
+      sysPSRBValidMarker,
+      sysPSSPValidMarker,
+      sysFOFBSPValidMarker,
       sysFAmarker
     }),
 
@@ -314,18 +314,54 @@ always @(posedge sysClk) begin
     sysFAstrobe <= (sysFAmarker && !sysFAmarker_d);
 end
 
-reg [4:0] setpoint_valid_stretch = ~0;
-reg sysSetpointValidMarker = 0;
+// FOFB SP stretch
+
+reg [4:0] FOFBSPValidStretch = ~0;
+reg sysFOFBSPValidMarker = 0;
 always @(posedge sysClk) begin
   if (FOFB_SETPOINT_AXIS_TVALID) begin
-    setpoint_valid_stretch <= ~0;
-    sysSetpointValidMarker <= 1;
+    FOFBSPValidStretch <= ~0;
+    sysFOFBSPValidMarker <= 1;
   end
-  else if (setpoint_valid_stretch == 0) begin
-    sysSetpointValidMarker <= 0;
+  else if (FOFBSPValidStretch == 0) begin
+    sysFOFBSPValidMarker <= 0;
   end
   else begin
-    setpoint_valid_stretch <= setpoint_valid_stretch - 1;
+    FOFBSPValidStretch <= FOFBSPValidStretch - 1;
+  end
+end
+
+// PS SP stretch
+
+reg [4:0] PSSPValidStretch = ~0;
+reg sysPSSPValidMarker = 0;
+always @(posedge sysClk) begin
+  if (PS_SETPOINT_AXIS_TVALID) begin
+    PSSPValidStretch <= ~0;
+    sysPSSPValidMarker <= 1;
+  end
+  else if (PSSPValidStretch == 0) begin
+    sysPSSPValidMarker <= 0;
+  end
+  else begin
+    PSSPValidStretch <= PSSPValidStretch - 1;
+  end
+end
+
+// PS RB stretch
+
+reg [4:0] PSRBValidStretch = ~0;
+reg sysPSRBValidMarker = 0;
+always @(posedge sysClk) begin
+  if (PS_READBACK_AXIS_TVALID) begin
+    PSRBValidStretch <= ~0;
+    sysPSRBValidMarker <= 1;
+  end
+  else if (PSRBValidStretch == 0) begin
+    sysPSRBValidMarker <= 0;
+  end
+  else begin
+    PSRBValidStretch <= PSRBValidStretch - 1;
   end
 end
 
