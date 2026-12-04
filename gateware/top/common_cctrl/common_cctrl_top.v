@@ -206,16 +206,16 @@ ioGeneric #(
     }),
 
     .io_data_bidir({
-      PMOD1_7,
-      PMOD1_6,
-      PMOD1_5,
-      PMOD1_4
-    }),
-    .io_dir_out({
       PMOD1_3,
       PMOD1_2,
       PMOD1_1,
       PMOD1_0
+    }),
+    .io_dir_out({
+      PMOD1_7,
+      PMOD1_6,
+      PMOD1_5,
+      PMOD1_4
     })
 );
 
