@@ -23,8 +23,6 @@
 #define CFG_DSP_CMD_WRITE_PS_OFFSET      4
 #define CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT  5
 #define CFG_DSP_CMD_WRITE_FFB_CLIP_LIMIT 6
-#define CFG_DSP_CMD_FIR_RELOAD           7
-#define CFG_DSP_CMD_FIR_CONFIG           8
 #define CFG_DSP_CMD_SHIFT                28
 
 #define CFG_AWG_CAPACITY           65536

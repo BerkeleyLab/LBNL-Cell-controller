@@ -13,7 +13,6 @@
 #define CC_PROTOCOL_MAX_BPM_PER_CELL        32
 #define CC_PROTOCOL_FOFB_CAPACITY_PER_PLANE 512
 #define CC_PROTOCOL_FOFB_CORRECTOR_CAPACITY 24
-#define CC_PROTOCOL_FOFB_CORRECTOR_FIR_SIZE 1000
 #define CC_PROTOCOL_FMPS_CAPACITY           32
 
 struct ccProtocolPacket {
@@ -60,7 +59,6 @@ static_assert(sizeof(struct ccProtocolPacket) == 1416,
 # define CC_PROTOCOL_CMD_LINKSTATS_LO_UINT64        0x050000
 
 #define CC_PROTOCOL_CMD_HI_FOFB_ROW                 0x09000000
-#define CC_PROTOCOL_CMD_HI_FOFB_FIR                 0x0A000000
 #define CC_PROTOCOL_CMD_HI_PS_OFFSET                0x0B000000
 #define CC_PROTOCOL_CMD_HI_FOFB_GAIN                0x0C000000
 
