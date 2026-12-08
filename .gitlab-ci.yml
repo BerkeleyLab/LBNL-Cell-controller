@@ -1,5 +1,5 @@
 stages:
-  - prepare
+  - tests
   - gateware
   - software
 
@@ -21,6 +21,26 @@ variables:
 
 # default image if no other specified
 image: $DEFAULT_IMAGE
+
+tests:
+  before_script: |
+    apt-get update && \
+    apt-get install -y \
+      autoconf \
+      help2man && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3 -m pip install -r requirements.txt && \
+    git clone --branch=v5.046 https://github.com/verilator/verilator && \
+    cd verilator && \
+    autoconf && \
+    ./configure && \
+    make -j4 && \
+    make install &&
+    verilator --version
+  stage: tests
+  script: |
+    cd ${CI_PROJECT_DIR}/gateware/modules && \
+    make checks
 
 # Gateware jobs
 # Gitlab doesn't seem to suport the usage of variables in
