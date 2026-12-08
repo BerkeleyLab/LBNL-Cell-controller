@@ -1,4 +1,4 @@
-// Serialize FIR outputs then apply gain, clipping, offset, supply clipping,
+// Serialize outputs then apply gain, clipping, offset, supply clipping,
 // type conversion and scaling to produce AXI stream of floaing-point power
 // supply setpoints (in Amperes).
 // Assumes that din values remain stable for at least RESULT_COUNT+2 cycles
@@ -19,6 +19,8 @@ module psSetpointCalc #(
 
     input                          gainWriteStrobe,
     input                          ffbClipWriteStrobe,
+    input                          accClipWriteStrobe,
+    input                          accCfgWriteStrobe,
     input                          psOffsetWriteStrobe,
     input                          psClipWriteStrobe,
     input [RESULT_COUNT_WIDTH-1:0] writeAddress,
@@ -42,17 +44,20 @@ localparam UNCLIPPED_SETPOINT_WIDTH = SETPOINT_WIDTH + 1;
 // Soft gain adjustment
 // Gain multiplication
 // FFB clipping
+// FFB term
 // Accumulator
 // Accumulator clipping
+// Accumulator term
 // Offset addition
 // Offset clipping
-localparam ACTIVE_MSB = 8;
+localparam ACTIVE_MSB = 9;
 reg [ACTIVE_MSB:0] active = 0;
 
 // Coefficient read addresses
 reg [RESULT_COUNT_WIDTH-1:0] gainChannelIndex,
                              dinMuxChannelIndex,
                              ffbClipChannelIndex,
+                             ffbTermChannelIndex,
                              accChannelIndex,
                              accClipChannelIndex,
                              accClipFwdChannelIndex,
@@ -79,9 +84,10 @@ always @(posedge clk) begin
     active[ACTIVE_MSB:1] <= active[ACTIVE_MSB-1:0];
     dinMuxChannelIndex   <= gainChannelIndex;
     ffbClipChannelIndex  <= dinMuxChannelIndex;
-    accClipChannelIndex  <= ffbClipChannelIndex;
-    accChannelIndex      <= accClipChannelIndex;
-    accClipFwdChannelIndex <= accChannelIndex;
+    ffbTermChannelIndex  <= ffbClipChannelIndex;
+    accChannelIndex      <= ffbTermChannelIndex;
+    accClipChannelIndex  <= accChannelIndex;
+    accClipFwdChannelIndex <= accClipChannelIndex;
     psClipChannelIndex   <= accClipFwdChannelIndex;
 end
 
@@ -169,31 +175,57 @@ end
 
 /////////////////////////////////////////////////////////////////////////////
 // Simple accumulator
-reg signed [SETPOINT_WIDTH-1:0] accTermClipped;
-reg signed [SETPOINT_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1], accClipLevelQ;
-reg signed [FOFB_TERM_WIDTH-1:0] acc [0:RESULT_COUNT-1];
-reg signed [FOFB_TERM_WIDTH-1:0] accCurr;
+// 1-bit extra to account for saturation
+reg signed [UNCLIPPED_SETPOINT_WIDTH-1:0] acc [0:RESULT_COUNT-1];
 
 integer i;
 initial begin
     for (i = 0; i < RESULT_COUNT; i = i + 1) begin
-        acc[i] = {FOFB_TERM_WIDTH{1'b0}};
+        acc[i] = {UNCLIPPED_SETPOINT_WIDTH{1'b0}};
+    end
+end
+
+reg accClr = 0, accFreeze = 0;
+always @(posedge clk) begin
+    // Self clearing accClr register
+    accClr <= 0;
+
+    if (accCfgWriteStrobe) begin
+        accClr <= writeData[0];
+        accFreeze <= writeData[1];
     end
 end
 
 always @(posedge clk) begin
-    accClipLevelQ <= accClipLevels[accClipChannelIndex];
-    if (ffbClipWriteStrobe) begin
+    if (accClr) begin
+        for (i = 0; i < RESULT_COUNT; i = i + 1) begin
+            acc[i] <= {UNCLIPPED_SETPOINT_WIDTH{1'b0}};
+        end
+    end
+    else if (!accFreeze) begin
+        acc[accChannelIndex] <= acc[accChannelIndex] + ffbTermClipped;
+    end
+end
+
+// Prepare the acc clip ahead of time
+wire [RESULT_COUNT_WIDTH-1:0] accClipLevelChannelIndex = accChannelIndex;
+
+/////////////////////////////////////////////////////////////////////////////
+// Clip accumulator output
+reg signed [SETPOINT_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1], accClipLevelQ;
+always @(posedge clk) begin
+    accClipLevelQ <= accClipLevels[accClipLevelChannelIndex];
+    if (accClipWriteStrobe) begin
         accClipLevels[writeAddress] <= writeData[SETPOINT_WIDTH-1:0];
     end
 
-    acc[accChannelIndex] <= acc[accChannelIndex] + ffbTermClipped;
-    if (acc[accChannelIndex] > accClipLevelQ) begin
-        acc[accChannelIndex] <= accClipLevelQ;
+    if (acc[accClipChannelIndex] > accClipLevelQ) begin
+        acc[accClipChannelIndex] <= accClipLevelQ;
     end
-    else if (acc[accChannelIndex] < -accClipLevelQ) begin
-        acc[accChannelIndex] <= -accClipLevelQ;
+    else if (acc[accClipChannelIndex] < -accClipLevelQ) begin
+        acc[accClipChannelIndex] <= -accClipLevelQ;
     end
+
 end
 
 /////////////////////////////////////////////////////////////////////////////

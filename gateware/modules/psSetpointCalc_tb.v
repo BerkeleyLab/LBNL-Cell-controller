@@ -17,6 +17,8 @@ parameter RESULT_COUNT_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT);
 reg clk = 1;
 reg gainWriteStrobe = 0;
 reg ffbClipWriteStrobe = 0;
+reg accClipWriteStrobe = 0;
+reg accCfgWriteStrobe = 0;
 reg psOffsetWriteStrobe = 0;
 reg psClipWriteStrobe = 0;
 reg [RESULT_COUNT_WIDTH-1:0] writeAddress;
@@ -38,6 +40,8 @@ psSetpointCalc #(
     .fofbEnabled(fofbEnabled),
     .gainWriteStrobe(gainWriteStrobe),
     .ffbClipWriteStrobe(ffbClipWriteStrobe),
+    .accClipWriteStrobe(accClipWriteStrobe),
+    .accCfgWriteStrobe(accCfgWriteStrobe),
     .psOffsetWriteStrobe(psOffsetWriteStrobe),
     .psClipWriteStrobe(psClipWriteStrobe),
     .writeAddress(writeAddress),
@@ -62,10 +66,21 @@ endgenerate
 // Check results
 reg [GAIN_WIDTH-1:0] gains [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] ffbClipLevels [0:RESULT_COUNT-1];
+reg [CLIP_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1];
 reg signed [PS_OFFSET_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] psClipLevels [0:RESULT_COUNT-1];
 reg signed [31:0] expected;
-integer fail = 0, idx = 0, ig, softNum = 0, ffbLimit, ffbTerm, psLimit;
+integer fail = 0, idx = 0, ig, softNum = 0, ffbLimit, ffbTerm = 0;
+integer psLimit, accLimit, accTerm = 0;
+integer acc [0:RESULT_COUNT-1];
+
+integer i;
+initial begin
+    for (i = 0; i < RESULT_COUNT; i = i + 1) begin
+        acc[i] = 0;
+    end
+end
+
 always @(posedge clk) begin
     if (SETPOINT_TVALID) begin
         ig = $rtoi($itor(gains[idx]) / unityGain);
@@ -73,7 +88,14 @@ always @(posedge clk) begin
         ffbLimit = ffbClipLevels[idx];
         if (ffbTerm > ffbLimit) ffbTerm = ffbLimit;
         if (ffbTerm < -ffbLimit) ffbTerm = -ffbLimit;
-        expected = psOffsets[idx] - ffbTerm;
+
+        accLimit = accClipLevels[idx];
+        acc[idx] = acc[idx] + ffbTerm;
+        if (acc[idx] > accLimit) acc[idx] = accLimit;
+        if (acc[idx] < -accLimit) acc[idx] = -accLimit;
+        accTerm = acc[idx];
+
+        expected = psOffsets[idx] - accTerm;
         psLimit = psClipLevels[idx];
         if (expected > psLimit) expected = psLimit;
         if (expected < -psLimit) expected = -psLimit;
@@ -100,7 +122,6 @@ always begin
 end
 
 integer chan;
-integer i;
 
 initial
 begin
@@ -122,6 +143,7 @@ begin
 
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
         setFastFeedbackClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
+        setAccClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
         setPsOffst(chan, 1024+chan);
         setSupplyClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
     end
@@ -149,6 +171,7 @@ begin
     newData( 12800000);
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
         setFastFeedbackClipLevel(chan, (chan + 1) * 100);
+        setAccClipLevel(chan, (chan + 1) * 200);
         setSupplyClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
     end
     newData(64);
@@ -156,8 +179,13 @@ begin
     newData(1280);
     newData(-1280);
 
-    $display("%s", fail ? "FAIL" : "PASS");
-    #100; $finish;
+    if (fail) begin
+        $display("# FAIL");
+        $stop(0);
+    end else begin
+        $display("# PASS");
+        $finish(0);
+    end
 end
 
 task setGain;
@@ -226,6 +254,24 @@ task setFastFeedbackClipLevel;
         ffbClipLevels[channel] = ffbClipLevel;
         @(posedge clk) begin
             ffbClipWriteStrobe <= 0;
+            GPIO_OUT <= {DBUS_WIDTH{1'bx}};
+            writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
+        end
+    end
+endtask
+
+task setAccClipLevel;
+    input [RESULT_COUNT_WIDTH-1:0] channel;
+    input         [CLIP_WIDTH-1:0] accClipLevel;
+    begin
+        @(posedge clk) begin
+            accClipWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-PS_OFFSET_WIDTH{1'b0}}, accClipLevel };
+            writeAddress <= channel;
+        end
+        accClipLevels[channel] = accClipLevel;
+        @(posedge clk) begin
+            accClipWriteStrobe <= 0;
             GPIO_OUT <= {DBUS_WIDTH{1'bx}};
             writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
         end

@@ -1,21 +1,21 @@
 [*]
 [*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
-[*] Fri Nov 13 22:27:03 2026
+[*] Tue Dec  8 00:08:31 2026
 [*]
 [dumpfile] "/home/lrusso/repos/cell-controller/gateware/modules/psSetpointCalc.vcd"
-[dumpfile_mtime] "Fri Nov 13 22:26:46 2026"
-[dumpfile_size] 426166
+[dumpfile_mtime] "Mon Dec  7 23:59:35 2026"
+[dumpfile_size] 450526
 [savefile] "/home/lrusso/repos/cell-controller/gateware/modules/psSetpointCalc.gtkw"
-[timestart] 14802
-[size] 1173 1340
-[pos] -3 44
-*-6.700000 15130 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[timestart] 15400
+[size] 1243 1340
+[pos] -3 64
+*-7.600000 15960 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] psSetpointCalc_tb.
 [treeopen] psSetpointCalc_tb.psSetpointCalc.
 [sst_width] 249
-[signals_width] 246
+[signals_width] 312
 [sst_expanded] 1
-[sst_vpaned_height] 700
+[sst_vpaned_height] 418
 @28
 psSetpointCalc_tb.psSetpointCalc.clk
 @22
@@ -184,30 +184,6 @@ psSetpointCalc_tb.psSetpointCalc.accClipLevelQ[27:0]
 @24
 psSetpointCalc_tb.psSetpointCalc.accChannelIndex[4:0]
 @420
-psSetpointCalc_tb.psSetpointCalc.\acc[0][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[1][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[2][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[3][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[4][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[5][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[6][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[7][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[8][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[9][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[10][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[11][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[12][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[13][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[14][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[15][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[16][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[17][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[18][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[19][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[20][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[21][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[22][29:0]
-psSetpointCalc_tb.psSetpointCalc.\acc[23][29:0]
 psSetpointCalc_tb.psSetpointCalc.accClipped[29:0]
 @24
 psSetpointCalc_tb.psSetpointCalc.psOffsetChannelIndex[4:0]
@@ -219,10 +195,139 @@ psSetpointCalc_tb.psSetpointCalc.psClipChannelIndex[4:0]
 @420
 psSetpointCalc_tb.psSetpointCalc.psClipLevelQ[27:0]
 psSetpointCalc_tb.psSetpointCalc.psClippedSetpoint[27:0]
-@421
 psSetpointCalc_tb.SETPOINT_TDATA[31:0]
 @28
 psSetpointCalc_tb.psSetpointCalc.SETPOINT_TVALID
 psSetpointCalc_tb.psSetpointCalc.SETPOINT_TLAST
+@200
+-DUT
+@420
+psSetpointCalc_tb.psSetpointCalc.ACTIVE_MSB
+psSetpointCalc_tb.psSetpointCalc.AXI_PAD_WIDTH
+psSetpointCalc_tb.psSetpointCalc.DBUS_WIDTH
+psSetpointCalc_tb.psSetpointCalc.DIN_SCALED_WIDTH
+psSetpointCalc_tb.psSetpointCalc.DIN_WIDTH
+psSetpointCalc_tb.psSetpointCalc.FLOAT_WIDTH
+psSetpointCalc_tb.psSetpointCalc.FOFB_TERM_WIDTH
+psSetpointCalc_tb.psSetpointCalc.GAIN_INTEGER_WIDTH
+psSetpointCalc_tb.psSetpointCalc.GAIN_WIDTH
+psSetpointCalc_tb.psSetpointCalc.RESULT_COUNT
+psSetpointCalc_tb.psSetpointCalc.RESULT_COUNT_WIDTH
+@22
+psSetpointCalc_tb.psSetpointCalc.SETPOINT_TDATA[31:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.SETPOINT_TLAST
+@29
+psSetpointCalc_tb.psSetpointCalc.SETPOINT_TVALID
+@420
+psSetpointCalc_tb.psSetpointCalc.SETPOINT_WIDTH
+psSetpointCalc_tb.psSetpointCalc.SIMULATION
+psSetpointCalc_tb.psSetpointCalc.SOFT_START_FACTOR_WIDTH
+psSetpointCalc_tb.psSetpointCalc.SOFT_START_INCREMENT
+psSetpointCalc_tb.psSetpointCalc.SOFT_START_STEPS
+psSetpointCalc_tb.psSetpointCalc.UNCLIPPED_SETPOINT_WIDTH
+psSetpointCalc_tb.psSetpointCalc.UNITY_SOFT_START_FACTOR
+@28
+psSetpointCalc_tb.psSetpointCalc.clk
+@24
+psSetpointCalc_tb.psSetpointCalc.gainChannelIndex[4:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.dinToggle
+psSetpointCalc_tb.psSetpointCalc.gainWriteStrobe
+psSetpointCalc_tb.psSetpointCalc.dinMatch
+@420
+psSetpointCalc_tb.psSetpointCalc.gainQ[21:0]
+@22
+psSetpointCalc_tb.psSetpointCalc.dinMuxChannelIndex[4:0]
+psSetpointCalc_tb.psSetpointCalc.din[623:0]
+@420
+psSetpointCalc_tb.psSetpointCalc.dinMux[25:0]
+psSetpointCalc_tb.psSetpointCalc.dinScaled[48:0]
+psSetpointCalc_tb.psSetpointCalc.ffbTerm[29:0]
+@24
+psSetpointCalc_tb.psSetpointCalc.ffbClipChannelIndex[4:0]
+@420
+psSetpointCalc_tb.psSetpointCalc.ffbClipLevelQ[27:0]
+psSetpointCalc_tb.psSetpointCalc.ffbTermClipped[27:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.accCfgWriteStrobe
+psSetpointCalc_tb.psSetpointCalc.ffbClipWriteStrobe
+@24
+psSetpointCalc_tb.psSetpointCalc.accChannelIndex[4:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.accClr
+psSetpointCalc_tb.psSetpointCalc.accFreeze
+@420
+psSetpointCalc_tb.psSetpointCalc.\acc[0][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[1][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[2][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[3][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[4][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[5][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[6][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[7][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[8][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[9][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[10][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[11][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[12][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[13][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[14][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[15][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[16][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[17][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[18][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[19][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[20][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[21][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[22][28:0]
+psSetpointCalc_tb.psSetpointCalc.\acc[23][28:0]
+@24
+psSetpointCalc_tb.psSetpointCalc.accClipLevelChannelIndex[4:0]
+psSetpointCalc_tb.psSetpointCalc.accClipChannelIndex[4:0]
+psSetpointCalc_tb.psSetpointCalc.accClipFwdChannelIndex[4:0]
+@420
+psSetpointCalc_tb.psSetpointCalc.accClipLevelQ[27:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.accClipWriteStrobe
+@420
+psSetpointCalc_tb.psSetpointCalc.accClipped[29:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.psClipWriteStrobe
+@420
+psSetpointCalc_tb.psSetpointCalc.psOffsetQ[27:0]
+psSetpointCalc_tb.psSetpointCalc.unclippedSetpoint[28:0]
+@24
+psSetpointCalc_tb.psSetpointCalc.psClipChannelIndex[4:0]
+@420
+psSetpointCalc_tb.psSetpointCalc.psClipLevelQ[27:0]
+psSetpointCalc_tb.psSetpointCalc.psClippedSetpoint[27:0]
+psSetpointCalc_tb.psSetpointCalc.adjustedGainProduct[39:0]
+@24
+psSetpointCalc_tb.psSetpointCalc.adjustedGain[21:0]
+@22
+psSetpointCalc_tb.psSetpointCalc.channelsLeft[4:0]
+psSetpointCalc_tb.psSetpointCalc.floatClippedTDATA[31:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.floatClippedTLAST
+psSetpointCalc_tb.psSetpointCalc.floatClippedTVALID
+psSetpointCalc_tb.psSetpointCalc.fofbEnabled
+@420
+psSetpointCalc_tb.psSetpointCalc.i
+@28
+psSetpointCalc_tb.psSetpointCalc.intClippedTLAST
+psSetpointCalc_tb.psSetpointCalc.intClippedTVALID
+@22
+psSetpointCalc_tb.psSetpointCalc.psOffsetChannelIndex[4:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.psOffsetWriteStrobe
+@420
+psSetpointCalc_tb.psSetpointCalc.signedAdjustedGain[22:0]
+psSetpointCalc_tb.psSetpointCalc.signedGainQ[22:0]
+psSetpointCalc_tb.psSetpointCalc.signedSoftStartFactor[16:0]
+@22
+psSetpointCalc_tb.psSetpointCalc.softStartFactor[15:0]
+psSetpointCalc_tb.psSetpointCalc.writeAddress[4:0]
+psSetpointCalc_tb.psSetpointCalc.writeData[31:0]
 [pattern_trace] 1
 [pattern_trace] 0
