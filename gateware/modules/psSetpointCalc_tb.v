@@ -6,8 +6,8 @@ parameter SOFT_START_STEPS   = 4;
 parameter RESULT_COUNT       = 24;
 parameter DIN_WIDTH          = 26;
 parameter DBUS_WIDTH         = 32;
-parameter GAIN_WIDTH         = 22;
-parameter GAIN_INTEGER_WIDTH = 4;  /* gain range [0,16) */
+parameter KP_WIDTH           = 22;
+parameter KP_INTEGER_WIDTH   = 4;  /* kp range [0,16) */
 parameter PS_OFFSET_WIDTH    = 28;
 parameter RESULT_WIDTH       = 32;
 
@@ -15,7 +15,7 @@ parameter CLIP_WIDTH = PS_OFFSET_WIDTH;
 parameter RESULT_COUNT_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT);
 
 reg clk = 1;
-reg gainWriteStrobe = 0;
+reg kpWriteStrobe = 0;
 reg ffbClipWriteStrobe = 0;
 reg accClipWriteStrobe = 0;
 reg accCfgWriteStrobe = 0;
@@ -38,7 +38,7 @@ psSetpointCalc #(
   psSetpointCalc (
     .clk(clk),
     .fofbEnabled(fofbEnabled),
-    .gainWriteStrobe(gainWriteStrobe),
+    .kpWriteStrobe(kpWriteStrobe),
     .ffbClipWriteStrobe(ffbClipWriteStrobe),
     .accClipWriteStrobe(accClipWriteStrobe),
     .accCfgWriteStrobe(accCfgWriteStrobe),
@@ -52,7 +52,7 @@ psSetpointCalc #(
     .SETPOINT_TLAST(SETPOINT_TLAST),
     .SETPOINT_TDATA(SETPOINT_TDATA));
 
-wire [GAIN_WIDTH-1:0] unityGain = 1 << (GAIN_WIDTH - GAIN_INTEGER_WIDTH);
+wire [KP_WIDTH-1:0] unityKP = 1 << (KP_WIDTH - KP_INTEGER_WIDTH);
 
 // Produce test data
 reg signed [DIN_WIDTH-1:0] dinBase = 0;
@@ -64,7 +64,7 @@ generate
 endgenerate
 
 // Check results
-reg [GAIN_WIDTH-1:0] gains [0:RESULT_COUNT-1];
+reg [KP_WIDTH-1:0] kps [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] ffbClipLevels [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1];
 reg signed [PS_OFFSET_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1];
@@ -83,7 +83,7 @@ end
 
 always @(posedge clk) begin
     if (SETPOINT_TVALID) begin
-        ig = $rtoi($itor(gains[idx]) / unityGain);
+        ig = $rtoi($itor(kps[idx]) / unityKP);
         ffbTerm = ((dinBase + idx) * ig * softNum) / SOFT_START_STEPS;
         ffbLimit = ffbClipLevels[idx];
         if (ffbTerm > ffbLimit) ffbTerm = ffbLimit;
@@ -134,10 +134,10 @@ begin
 
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
         case (chan)
-        0:                  setGain(chan, unityGain);
-        RESULT_COUNT - 2:   setGain(chan, 2*unityGain);
-        RESULT_COUNT - 1:   setGain(chan, 4*unityGain);
-        default:            setGain(chan, 0);
+        0:                  setKP(chan, unityKP);
+        RESULT_COUNT - 2:   setKP(chan, 2*unityKP);
+        RESULT_COUNT - 1:   setKP(chan, 4*unityKP);
+        default:            setKP(chan, 0);
         endcase
     end
 
@@ -188,18 +188,18 @@ begin
     end
 end
 
-task setGain;
+task setKP;
     input [RESULT_COUNT_WIDTH-1:0] channel;
-    input         [GAIN_WIDTH-1:0] gain;
+    input         [KP_WIDTH-1:0] kp;
     begin
         @(posedge clk) begin
-            gainWriteStrobe <= 1;
-            GPIO_OUT <= { {DBUS_WIDTH-GAIN_WIDTH{1'b0}}, gain };
+            kpWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-KP_WIDTH{1'b0}}, kp };
             writeAddress <= channel;
         end
-        gains[channel] = gain;
+        kps[channel] = kp;
         @(posedge clk) begin
-            gainWriteStrobe <= 0;
+            kpWriteStrobe <= 0;
             GPIO_OUT <= {DBUS_WIDTH{1'bx}};
             writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
         end
