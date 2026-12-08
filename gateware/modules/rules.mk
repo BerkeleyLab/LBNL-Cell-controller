@@ -1,7 +1,10 @@
 # Interaction between newad and auto-dependency generation is confusing.
 # . and $(DSP_DIR) are different when building out-of-tree
-VFLAGS_DEP += -I. -y . -y$(DSP_DIR)
-VFLAGS += -I. -y . -y$(DSP_DIR) -I$(AUTOGEN_DIR)
+VFLAGS_DEP += -I. -y . -y$(DSP_DIR) -y$(MODULES_DIR)
+VFLAGS += -I. -y . -y$(DSP_DIR) -y$(MODULES_DIR) -I$(AUTOGEN_DIR)
+
+# Also search for .sv files
+VFLAGS_DEP += -Y .sv
 
 VERILOG += -g2012
 
@@ -15,7 +18,7 @@ CHK_ = $(filter-out $(NO_CHECK), $(TEST_BENCH:%_tb=%_check))
 targets: $(TGT_)
 checks: $(CHK_)
 
-psSetpointCalc_tb: psSetpointCalcFixToFloatDummy.v psSetpointCalcConvertToAmpsDummy.v
+psSetpointCalc_tb: errGain.sv psSetpointCalcFixToFloatDummy.v psSetpointCalcConvertToAmpsDummy.v
 
 CLEAN += $(TGT_) *_tb *.pyc *.bit *.in *.vcd *.lxt *~
 CLEAN_DIRS += _xilinx __pycache__
