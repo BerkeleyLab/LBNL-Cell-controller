@@ -19,7 +19,9 @@ module psSetpointCalc #(
     input fofbEnabled,
 
     input                          kpWriteStrobe,
-    input                          ffbClipWriteStrobe,
+    input                          kiWriteStrobe,
+    input                          kpClipWriteStrobe,
+    input                          kiClipWriteStrobe,
     input                          accClipWriteStrobe,
     input                          accCfgWriteStrobe,
     input                          psOffsetWriteStrobe,
@@ -34,9 +36,16 @@ module psSetpointCalc #(
     output wire                   SETPOINT_TLAST,
     output wire [FLOAT_WIDTH-1:0] SETPOINT_TDATA);
 
-localparam KP_WIDTH = 22;
-localparam KP_INTEGER_WIDTH = 4;   // KP range [0, 16)
-localparam FOFB_TERM_WIDTH = DIN_WIDTH + KP_INTEGER_WIDTH;
+// Kp
+localparam integer KP_WIDTH = 22;
+localparam integer KP_INTEGER_WIDTH = 4;   // KP range [0, 16)
+localparam integer KP_TERM_WIDTH = DIN_WIDTH + KP_INTEGER_WIDTH; // 26 + 4 = 30
+
+// Ki
+localparam integer KI_WIDTH = 22;
+localparam integer KI_INTEGER_WIDTH = 4;   // KI range [0, 16)
+localparam integer KI_TERM_WIDTH = DIN_WIDTH + KI_INTEGER_WIDTH;
+
 // Output most negative value: -2^(CLIPPED_SETPOINT_WIDTH-10-1) mA
 localparam SETPOINT_WIDTH = 28;
 localparam UNCLIPPED_SETPOINT_WIDTH = SETPOINT_WIDTH + 1;
@@ -48,20 +57,21 @@ localparam UNCLIPPED_SETPOINT_WIDTH = SETPOINT_WIDTH + 1;
 // FFB term
 // Accumulator
 // Accumulator clipping
-// Accumulator term
+// KI + KP addition term
 // Offset addition
 // Offset clipping
-localparam ACTIVE_MSB = 9;
+localparam ACTIVE_MSB = 10;
 reg [ACTIVE_MSB:0] active = 0;
 
 // Coefficient read addresses
-reg [RESULT_COUNT_WIDTH-1:0] kpChannelIndex,
+reg [RESULT_COUNT_WIDTH-1:0] KChannelIndex,
                              dinMuxChannelIndex,
                              ffbClipChannelIndex,
                              ffbTermChannelIndex,
                              accChannelIndex,
                              accClipChannelIndex,
-                             accClipFwdChannelIndex,
+                             fwdChannelIndex,
+                             fwdSatChannelIndex,
                              psClipChannelIndex;
 
 /////////////////////////////////////////////////////////////////////////////
@@ -71,108 +81,99 @@ reg [RESULT_COUNT_WIDTH-1:0] channelsLeft;
 always @(posedge clk) begin
     if (active[0]) begin
         channelsLeft <= channelsLeft - 1;
-        kpChannelIndex <= kpChannelIndex + 1;
+        KChannelIndex <= KChannelIndex + 1;
         if (channelsLeft == 0) begin
             active[0] <= 0;
         end
     end
     else if (dinMatch != dinToggle) begin
-        kpChannelIndex <= 0;
+        KChannelIndex <= 0;
         dinMatch <= !dinMatch;
         channelsLeft<= RESULT_COUNT - 1;
         active[0] <= 1;
     end
     active[ACTIVE_MSB:1] <= active[ACTIVE_MSB-1:0];
-    dinMuxChannelIndex   <= kpChannelIndex;
+    dinMuxChannelIndex   <= KChannelIndex;
     ffbClipChannelIndex  <= dinMuxChannelIndex;
     ffbTermChannelIndex  <= ffbClipChannelIndex;
     accChannelIndex      <= ffbTermChannelIndex;
     accClipChannelIndex  <= accChannelIndex;
-    accClipFwdChannelIndex <= accClipChannelIndex;
-    psClipChannelIndex   <= accClipFwdChannelIndex;
+    fwdChannelIndex      <= accClipChannelIndex;
+    fwdSatChannelIndex   <= fwdChannelIndex;
+    psClipChannelIndex   <= fwdSatChannelIndex;
 end
 
 /////////////////////////////////////////////////////////////////////////////
-// Soft start/stop
+// Serialize outputs and apply kps/kis
+
 localparam SOFT_START_FACTOR_WIDTH = 16;
-localparam UNITY_SOFT_START_FACTOR = {1'b1, {SOFT_START_FACTOR_WIDTH-1{1'b0}}};
-localparam SOFT_START_INCREMENT = UNITY_SOFT_START_FACTOR / SOFT_START_STEPS;
-reg [SOFT_START_FACTOR_WIDTH-1:0] softStartFactor = 0;
-wire [SOFT_START_FACTOR_WIDTH:0] signedSoftStartFactor = {1'b0,softStartFactor};
-always @(posedge clk) begin
-    if (active[0] && !active[1]) begin
-        if (fofbEnabled) begin
-            if (softStartFactor >
-                   (UNITY_SOFT_START_FACTOR - SOFT_START_INCREMENT)) begin
-                softStartFactor <= UNITY_SOFT_START_FACTOR;
-            end
-            else begin
-                softStartFactor <= softStartFactor + SOFT_START_INCREMENT;
-            end
-        end
-        else begin
-            if (softStartFactor < SOFT_START_INCREMENT) begin
-                softStartFactor <= 0;
-            end
-            else begin
-                softStartFactor <= softStartFactor - SOFT_START_INCREMENT;
-            end
-        end
-    end
-end
 
-/////////////////////////////////////////////////////////////////////////////
-// Serialize outputs and apply kps
-reg [KP_WIDTH-1:0] kps [0:RESULT_COUNT-1], kpQ;
-always @(posedge clk) begin
-    if (kpWriteStrobe) begin
-        kps[writeAddress] <= writeData[KP_WIDTH-1:0];
-    end
-end
+wire activeStrobe = active[0] && !active[1];
+wire signed [SETPOINT_WIDTH-1:0] ffbKpSetp;
 
-// DSP multipliers are signed so pad unsigned kp with MSB=0.
-wire signed [KP_WIDTH:0] signedKPQ = { 1'b0, kpQ };
-reg signed [(KP_WIDTH+SOFT_START_FACTOR_WIDTH+2)-1:0] adjustedKPProduct;
-wire [KP_WIDTH-1:0] adjustedKP =
-                     adjustedKPProduct[SOFT_START_FACTOR_WIDTH-1+:KP_WIDTH];
-wire signed [KP_WIDTH:0] signedAdjustedKP = {1'b0, adjustedKP};
+errGain #(
+    .K_WIDTH(KP_WIDTH),
+    .K_INTEGER_WIDTH(KP_INTEGER_WIDTH),
+    .DIN_WIDTH(DIN_WIDTH),
+    .ERR_ADJUSTED_WIDTH(KP_TERM_WIDTH),
+    .OUTPUT_WIDTH(SETPOINT_WIDTH),
+    .SOFT_START_FACTOR_WIDTH(SOFT_START_FACTOR_WIDTH),
+    .SOFT_START_STEPS(SOFT_START_STEPS),
+    .RESULT_COUNT(RESULT_COUNT),
+    .RESULT_COUNT_WIDTH(RESULT_COUNT_WIDTH),
+    .BUS_WIDTH(DBUS_WIDTH)
+) kpErrGain (
+    .clk(clk),
+    .rst(1'b0),
 
-reg signed [DIN_WIDTH-1:0] dinMux;
-localparam DIN_SCALED_WIDTH = DIN_WIDTH + KP_WIDTH + 1;
-reg signed [DIN_SCALED_WIDTH-1:0] dinScaled;
+    .kWriteStrobe(kpWriteStrobe),
+    .outClipWriteStrobe(kpClipWriteStrobe),
+    .writeData(writeData),
+    .writeAddress(writeAddress),
 
-always @(posedge clk) begin
-    kpQ <= kps[kpChannelIndex];
-    adjustedKPProduct <= signedKPQ * signedSoftStartFactor;
-    // Apply negative kp since the dinMux term is based on
-    // feedback minus setpoint rather than the conventional
-    // arrangement where the controller input (error signal)
-    // is setpoint minus feedback.
-    dinMux <= din[dinMuxChannelIndex*DIN_WIDTH+:DIN_WIDTH];
-    dinScaled <= dinMux * -signedAdjustedKP;
-end
-wire signed [FOFB_TERM_WIDTH-1:0] ffbTerm =
-                      dinScaled[KP_WIDTH-KP_INTEGER_WIDTH+:FOFB_TERM_WIDTH];
+    .startStrobe(activeStrobe),
+    .enable(fofbEnabled),
 
-/////////////////////////////////////////////////////////////////////////////
-// Clip fast feedback term
-reg signed [SETPOINT_WIDTH-1:0] ffbTermClipped;
-reg signed [SETPOINT_WIDTH-1:0] ffbClipLevels [0:RESULT_COUNT-1], ffbClipLevelQ;
-always @(posedge clk) begin
-    ffbClipLevelQ <= ffbClipLevels[ffbClipChannelIndex];
-    if (ffbClipWriteStrobe) begin
-        ffbClipLevels[writeAddress] <= writeData[SETPOINT_WIDTH-1:0];
-    end
-    if (ffbTerm > ffbClipLevelQ) begin
-        ffbTermClipped <= ffbClipLevelQ;
-    end
-    else if (ffbTerm < -ffbClipLevelQ) begin
-        ffbTermClipped <= -ffbClipLevelQ;
-    end
-    else begin
-        ffbTermClipped <= ffbTerm;
-    end
-end
+    .KChannelIndex(KChannelIndex),
+    .dinMuxChannelIndex(dinMuxChannelIndex),
+    .outClipChannelIndex(ffbClipChannelIndex),
+
+    .din(din),
+    .dout(ffbKpSetp)
+);
+
+wire signed [SETPOINT_WIDTH-1:0] ffbKiSetp;
+
+errGain #(
+    .K_WIDTH(KI_WIDTH),
+    .K_INTEGER_WIDTH(KI_INTEGER_WIDTH),
+    .DIN_WIDTH(DIN_WIDTH),
+    .ERR_ADJUSTED_WIDTH(KI_TERM_WIDTH),
+    .OUTPUT_WIDTH(SETPOINT_WIDTH),
+    .SOFT_START_FACTOR_WIDTH(SOFT_START_FACTOR_WIDTH),
+    .SOFT_START_STEPS(SOFT_START_STEPS),
+    .RESULT_COUNT(RESULT_COUNT),
+    .RESULT_COUNT_WIDTH(RESULT_COUNT_WIDTH),
+    .BUS_WIDTH(DBUS_WIDTH)
+) kiErrGain (
+    .clk(clk),
+    .rst(1'b0),
+
+    .kWriteStrobe(kiWriteStrobe),
+    .outClipWriteStrobe(kiClipWriteStrobe),
+    .writeData(writeData),
+    .writeAddress(writeAddress),
+
+    .startStrobe(activeStrobe),
+    .enable(fofbEnabled),
+
+    .KChannelIndex(KChannelIndex),
+    .dinMuxChannelIndex(dinMuxChannelIndex),
+    .outClipChannelIndex(ffbClipChannelIndex),
+
+    .din(din),
+    .dout(ffbKiSetp)
+);
 
 /////////////////////////////////////////////////////////////////////////////
 // Simple accumulator
@@ -197,6 +198,9 @@ always @(posedge clk) begin
     end
 end
 
+
+reg signed [SETPOINT_WIDTH-1:0] ffbKpSetp_d1 = 0;
+
 always @(posedge clk) begin
     if (accClr) begin
         for (i = 0; i < RESULT_COUNT; i = i + 1) begin
@@ -204,8 +208,11 @@ always @(posedge clk) begin
         end
     end
     else if (!accFreeze) begin
-        acc[accChannelIndex] <= acc[accChannelIndex] + ffbTermClipped;
+        acc[accChannelIndex] <= acc[accChannelIndex] + ffbKiSetp;
     end
+
+    // Match KP term latency to KI accumulator term
+    ffbKpSetp_d1 <= ffbKpSetp;
 end
 
 // Prepare the acc clip ahead of time
@@ -214,6 +221,8 @@ wire [RESULT_COUNT_WIDTH-1:0] accClipLevelChannelIndex = accChannelIndex;
 /////////////////////////////////////////////////////////////////////////////
 // Clip accumulator output
 reg signed [SETPOINT_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1], accClipLevelQ;
+reg signed [SETPOINT_WIDTH-1:0] ffbKpSetp_d2 = 0;
+
 always @(posedge clk) begin
     accClipLevelQ <= accClipLevels[accClipLevelChannelIndex];
     if (accClipWriteStrobe) begin
@@ -227,34 +236,43 @@ always @(posedge clk) begin
         acc[accClipChannelIndex] <= -accClipLevelQ;
     end
 
+    // Match KP term latency to KI clipping term
+    ffbKpSetp_d2 <= ffbKpSetp_d1;
 end
 
 /////////////////////////////////////////////////////////////////////////////
-// Get last acc value
-reg signed [FOFB_TERM_WIDTH-1:0] accClipped;
+// Get controller setpoint, saturate if needed
+reg signed [UNCLIPPED_SETPOINT_WIDTH-1:0] fwdSetp = 0;
+reg signed [SETPOINT_WIDTH-1:0] fwdSatSetp = 0;
+
+`define SAT(x,old,new) ((~|x[old:new] | &x[old:new]) ? x[new:0] : {x[old],{new{~x[old]}}})
+
 always @(posedge clk) begin
-    accClipped <= acc[accClipFwdChannelIndex];
+    fwdSetp <= acc[fwdChannelIndex] + ffbKpSetp_d2;
+    fwdSatSetp <= `SAT(fwdSetp, UNCLIPPED_SETPOINT_WIDTH-1, SETPOINT_WIDTH-1);
 end
 
+`undef SAT
+
 // Prepare the offset ahead of time
-wire [RESULT_COUNT_WIDTH-1:0] psOffsetChannelIndex = accClipFwdChannelIndex;
+wire [RESULT_COUNT_WIDTH-1:0] psOffsetChannelIndex = fwdSatChannelIndex;
 
 /////////////////////////////////////////////////////////////////////////////
 // Merge fast and slow orbit feedback terms
-reg signed [SETPOINT_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1], psOffsetQ;
-reg signed [UNCLIPPED_SETPOINT_WIDTH-1:0] unclippedSetpoint;
+reg signed [SETPOINT_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1], psOffsetQ = 0;
+reg signed [UNCLIPPED_SETPOINT_WIDTH-1:0] unclippedSetpoint = 0;
 always @(posedge clk) begin
     psOffsetQ <= psOffsets[psOffsetChannelIndex];
     if (psOffsetWriteStrobe) begin
         psOffsets[writeAddress] <= writeData[SETPOINT_WIDTH-1:0];
     end
-    unclippedSetpoint <= psOffsetQ + accClipped;
+    unclippedSetpoint <= psOffsetQ + fwdSatSetp;
 end
 
 /////////////////////////////////////////////////////////////////////////////
 // Clip to supply limits
-reg signed [SETPOINT_WIDTH-1:0] psClipLevels [0:RESULT_COUNT-1], psClipLevelQ;
-reg signed [SETPOINT_WIDTH-1:0] psClippedSetpoint;
+reg signed [SETPOINT_WIDTH-1:0] psClipLevels [0:RESULT_COUNT-1], psClipLevelQ = 0;
+reg signed [SETPOINT_WIDTH-1:0] psClippedSetpoint = 0;
 always @(posedge clk) begin
     psClipLevelQ <= psClipLevels[psClipChannelIndex];
     if (psClipWriteStrobe) begin

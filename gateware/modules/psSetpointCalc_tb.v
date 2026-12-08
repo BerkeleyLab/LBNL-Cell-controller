@@ -8,6 +8,8 @@ parameter DIN_WIDTH          = 26;
 parameter DBUS_WIDTH         = 32;
 parameter KP_WIDTH           = 22;
 parameter KP_INTEGER_WIDTH   = 4;  /* kp range [0,16) */
+parameter KI_WIDTH           = 22;
+parameter KI_INTEGER_WIDTH   = 4;  /* ki range [0,16) */
 parameter PS_OFFSET_WIDTH    = 28;
 parameter RESULT_WIDTH       = 32;
 
@@ -16,7 +18,9 @@ parameter RESULT_COUNT_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT);
 
 reg clk = 1;
 reg kpWriteStrobe = 0;
-reg ffbClipWriteStrobe = 0;
+reg kiWriteStrobe = 0;
+reg kpClipWriteStrobe = 0;
+reg kiClipWriteStrobe = 0;
 reg accClipWriteStrobe = 0;
 reg accCfgWriteStrobe = 0;
 reg psOffsetWriteStrobe = 0;
@@ -39,7 +43,9 @@ psSetpointCalc #(
     .clk(clk),
     .fofbEnabled(fofbEnabled),
     .kpWriteStrobe(kpWriteStrobe),
-    .ffbClipWriteStrobe(ffbClipWriteStrobe),
+    .kiWriteStrobe(kiWriteStrobe),
+    .kpClipWriteStrobe(kpClipWriteStrobe),
+    .kiClipWriteStrobe(kiClipWriteStrobe),
     .accClipWriteStrobe(accClipWriteStrobe),
     .accCfgWriteStrobe(accCfgWriteStrobe),
     .psOffsetWriteStrobe(psOffsetWriteStrobe),
@@ -53,6 +59,7 @@ psSetpointCalc #(
     .SETPOINT_TDATA(SETPOINT_TDATA));
 
 wire [KP_WIDTH-1:0] unityKP = 1 << (KP_WIDTH - KP_INTEGER_WIDTH);
+wire [KI_WIDTH-1:0] unityKI = 1 << (KI_WIDTH - KI_INTEGER_WIDTH);
 
 // Produce test data
 reg signed [DIN_WIDTH-1:0] dinBase = 0;
@@ -65,12 +72,17 @@ endgenerate
 
 // Check results
 reg [KP_WIDTH-1:0] kps [0:RESULT_COUNT-1];
-reg [CLIP_WIDTH-1:0] ffbClipLevels [0:RESULT_COUNT-1];
+reg [KP_WIDTH-1:0] kis [0:RESULT_COUNT-1];
+reg [CLIP_WIDTH-1:0] kpClipLevels [0:RESULT_COUNT-1];
+reg [CLIP_WIDTH-1:0] kiClipLevels [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1];
 reg signed [PS_OFFSET_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] psClipLevels [0:RESULT_COUNT-1];
 reg signed [31:0] expected;
-integer fail = 0, idx = 0, ig, softNum = 0, ffbLimit, ffbTerm = 0;
+integer fail = 0, idx = 0, softNum = 0;
+integer ikp, iki;
+integer kpLimit, kpTerm = 0;
+integer kiLimit, kiTerm = 0;
 integer psLimit, accLimit, accTerm = 0;
 integer acc [0:RESULT_COUNT-1];
 
@@ -83,19 +95,29 @@ end
 
 always @(posedge clk) begin
     if (SETPOINT_TVALID) begin
-        ig = $rtoi($itor(kps[idx]) / unityKP);
-        ffbTerm = ((dinBase + idx) * ig * softNum) / SOFT_START_STEPS;
-        ffbLimit = ffbClipLevels[idx];
-        if (ffbTerm > ffbLimit) ffbTerm = ffbLimit;
-        if (ffbTerm < -ffbLimit) ffbTerm = -ffbLimit;
+        ikp = $rtoi($itor(kps[idx]) / unityKP);
+
+        // Prop term component
+        kpTerm = ((dinBase + idx) * ikp * softNum) / SOFT_START_STEPS;
+        kpLimit = kpClipLevels[idx];
+        if (kpTerm > kpLimit) kpTerm = kpLimit;
+        if (kpTerm < -kpLimit) kpTerm = -kpLimit;
+
+        iki = $rtoi($itor(kis[idx]) / unityKI);
+
+        // Intg term component
+        kiTerm = ((dinBase + idx) * iki * softNum) / SOFT_START_STEPS;
+        kiLimit = kiClipLevels[idx];
+        if (kiTerm > kiLimit) kiTerm = kiLimit;
+        if (kiTerm < -kiLimit) kiTerm = -kiLimit;
 
         accLimit = accClipLevels[idx];
-        acc[idx] = acc[idx] + ffbTerm;
+        acc[idx] = acc[idx] + kiTerm;
         if (acc[idx] > accLimit) acc[idx] = accLimit;
         if (acc[idx] < -accLimit) acc[idx] = -accLimit;
         accTerm = acc[idx];
 
-        expected = psOffsets[idx] - accTerm;
+        expected = psOffsets[idx] - (accTerm + kpTerm);
         psLimit = psClipLevels[idx];
         if (expected > psLimit) expected = psLimit;
         if (expected < -psLimit) expected = -psLimit;
@@ -134,15 +156,32 @@ begin
 
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
         case (chan)
-        0:                  setKP(chan, unityKP);
-        RESULT_COUNT - 2:   setKP(chan, 2*unityKP);
-        RESULT_COUNT - 1:   setKP(chan, 4*unityKP);
-        default:            setKP(chan, 0);
+        0:  begin
+            setKP(chan, unityKP);
+            setKI(chan, unityKI);
+        end
+
+        RESULT_COUNT - 2: begin
+            setKP(chan, 2*unityKP);
+            setKI(chan, 2*unityKI);
+        end
+
+        RESULT_COUNT - 1: begin
+            setKP(chan, 4*unityKP);
+            setKI(chan, 4*unityKI);
+        end
+
+        default: begin
+            setKP(chan, 0);
+            setKI(chan, 0);
+        end
+
         endcase
     end
 
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
-        setFastFeedbackClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
+        setKpClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
+        setKiClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
         setAccClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
         setPsOffst(chan, 1024+chan);
         setSupplyClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
@@ -170,7 +209,8 @@ begin
     newData(-12800000);
     newData( 12800000);
     for (chan = 0 ; chan < RESULT_COUNT ; chan = chan + 1) begin
-        setFastFeedbackClipLevel(chan, (chan + 1) * 100);
+        setKpClipLevel(chan, (chan + 1) * 100);
+        setKiClipLevel(chan, (chan + 1) * 80);
         setAccClipLevel(chan, (chan + 1) * 200);
         setSupplyClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
     end
@@ -200,6 +240,24 @@ task setKP;
         kps[channel] = kp;
         @(posedge clk) begin
             kpWriteStrobe <= 0;
+            GPIO_OUT <= {DBUS_WIDTH{1'bx}};
+            writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
+        end
+    end
+endtask
+
+task setKI;
+    input [RESULT_COUNT_WIDTH-1:0] channel;
+    input         [KI_WIDTH-1:0] ki;
+    begin
+        @(posedge clk) begin
+            kiWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-KI_WIDTH{1'b0}}, ki };
+            writeAddress <= channel;
+        end
+        kis[channel] = ki;
+        @(posedge clk) begin
+            kiWriteStrobe <= 0;
             GPIO_OUT <= {DBUS_WIDTH{1'bx}};
             writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
         end
@@ -242,18 +300,36 @@ task setSupplyClipLevel;
     end
 endtask
 
-task setFastFeedbackClipLevel;
+task setKpClipLevel;
     input [RESULT_COUNT_WIDTH-1:0] channel;
-    input         [CLIP_WIDTH-1:0] ffbClipLevel;
+    input         [CLIP_WIDTH-1:0] kpClipLevel;
     begin
         @(posedge clk) begin
-            ffbClipWriteStrobe <= 1;
-            GPIO_OUT <= { {DBUS_WIDTH-PS_OFFSET_WIDTH{1'b0}}, ffbClipLevel };
+            kpClipWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-PS_OFFSET_WIDTH{1'b0}}, kpClipLevel };
             writeAddress <= channel;
         end
-        ffbClipLevels[channel] = ffbClipLevel;
+        kpClipLevels[channel] = kpClipLevel;
         @(posedge clk) begin
-            ffbClipWriteStrobe <= 0;
+            kpClipWriteStrobe <= 0;
+            GPIO_OUT <= {DBUS_WIDTH{1'bx}};
+            writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
+        end
+    end
+endtask
+
+task setKiClipLevel;
+    input [RESULT_COUNT_WIDTH-1:0] channel;
+    input         [CLIP_WIDTH-1:0] kiClipLevel;
+    begin
+        @(posedge clk) begin
+            kiClipWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-PS_OFFSET_WIDTH{1'b0}}, kiClipLevel };
+            writeAddress <= channel;
+        end
+        kiClipLevels[channel] = kiClipLevel;
+        @(posedge clk) begin
+            kiClipWriteStrobe <= 0;
             GPIO_OUT <= {DBUS_WIDTH{1'bx}};
             writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
         end
