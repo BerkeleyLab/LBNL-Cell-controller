@@ -1,7 +1,7 @@
 ; Coefficients for unity-gain all-pass filter (a wire).
 ; Well, 'nearly' unity-gain.  Range of coefficients is [-1,1);
 RADIX = 10;
-COEFDATA = 
+COEFDATA =
     0.99999998
     0.0
     0.0

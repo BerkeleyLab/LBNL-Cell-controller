@@ -41,7 +41,7 @@ reg [ADDRESS_WIDTH:0] pretriggerRemaining, posttriggerRemaining;
 wire pretriggerDone = pretriggerRemaining[ADDRESS_WIDTH];
 wire posttriggerDone = posttriggerRemaining[ADDRESS_WIDTH];
 reg [CHAN_COUNT_WIDTH-1:0] channelCount;
-(*mark_debug=DEBUG*) 
+(*mark_debug=DEBUG*)
 reg [CHAN_COUNT_WIDTH:0] rxRemaining;
 wire rxDone = rxRemaining[CHAN_COUNT_WIDTH];
 

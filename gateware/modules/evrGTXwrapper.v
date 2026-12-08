@@ -130,11 +130,11 @@ BUFG evrTxClkBUFG (.I(txoutclk), .O(evrTxClk));
  ___________________________________________________________________
 | GPIO INDEX   |  HEX VALUE   | MGT INDEX     | MGT CONNECTIONS     |
 |--------------|--------------|---------------|---------------------|
-| GPIO_OUT[30] | (0x40000000) | MGTcontrol[5] | sysSlideRequest	    |
+| GPIO_OUT[30] | (0x40000000) | MGTcontrol[5] | sysSlideRequest     |
 | GPIO_OUT[29] | (0x20000000) | MGTcontrol[4] | gttxreset           |
 | GPIO_OUT[28] | (0x10000000) | MGTcontrol[3] | rxpmareset          |
 | GPIO_OUT[27] | (0x08000000) | MGTcontrol[2] | gtrxreset           |
-| GPIO_OUT[26] | (0x04000000) | MGTcontrol[1] | cpllreset 		    |
+| GPIO_OUT[26] | (0x04000000) | MGTcontrol[1] | cpllreset           |
 | GPIO_OUT[25] | (0x02000000) | MGTcontrol[0] | soft reset tx / rx  |
 '-------------------------------------------------------------------' */
 wire gttxreset, rxpmareset, gtrxreset, cpllreset, softreset;

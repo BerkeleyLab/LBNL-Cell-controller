@@ -23,7 +23,7 @@ reg [DATA_WIDTH-1:0] dpram [0:(1 << ADDRESS_WIDTH) - 1], dpramQ;
 reg [FILL_NUMBER_WIDTH-1:0] fillNumber = 0;
 
 assign psSetpoint = dpramQ;
-assign status = { {8-FILL_NUMBER_WIDTH{1'b0}}, fillNumber, 
+assign status = { {8-FILL_NUMBER_WIDTH{1'b0}}, fillNumber,
                   {DATA_WIDTH-ADDRESS_WIDTH-8{1'b0}}, highwaterAddress };
 
 always @(posedge clk) begin

@@ -51,7 +51,7 @@ wire [$clog2(QSFP_COUNT)-1:0] rqsfp = readAddress[$clog2(QSFP_COUNT)+7:8];  // Q
 `include "qsfp_memory.vh"
 
 // NOTE! Logic only works in descending order!
-wire [9:0] offset_decoded_1 = 
+wire [9:0] offset_decoded_1 =
   (ro >= QSFP_DATE_CODE_OFFSET) ? ro - QSFP_DATE_CODE_OFFSET + QSFP1_DATE_CODE :
   (ro >= QSFP_SERIAL_NUMBER_OFFSET) ? ro - QSFP_SERIAL_NUMBER_OFFSET + QSFP1_SER_NUM :
   (ro >= QSFP_WAVELENGTH_OFFSET) ? ro - QSFP_WAVELENGTH_OFFSET + QSFP1_WAVELENGTH :
@@ -69,7 +69,7 @@ wire [9:0] offset_decoded_1 =
 // QSFP2 memory has fixed offset from QSFP1 memory
 // In the weird case of U34_PORT_DATA, we want an additional offset of 1 instead,
 // (since U34 port0 connects to QSFP1 and port1 connects to QSFP2)
-wire [9:0] offset_decoded = (rqsfp == 0) ? offset_decoded_1 : 
+wire [9:0] offset_decoded = (rqsfp == 0) ? offset_decoded_1 :
   (ro >= QSFP_OVERRIDE_PRESENT) & (ro < QSFP_OVERRIDE_PRESENT + U34_PORT_DATA_SIZE) ?
   ro - QSFP_OVERRIDE_PRESENT + U34_PORT_DATA_SIZE + 1 : offset_decoded_1 + QSFP2_VENDOR_NAME-QSFP1_VENDOR_NAME;
 

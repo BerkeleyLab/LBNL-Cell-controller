@@ -4,7 +4,7 @@
 module evrSync #(
     parameter FA_DIVISOR = 152 * 328 / 4,
     parameter WATCHDOG   = 124640000 / FA_DIVISOR) (
-    input      clk, 
+    input      clk,
     input      triggerIn,
     input      FAenable,
     output reg FAmarker = 0,
