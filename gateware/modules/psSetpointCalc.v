@@ -13,7 +13,11 @@ module psSetpointCalc #(
     parameter DBUS_WIDTH       = 32,
     parameter FLOAT_WIDTH      = 32,
     parameter SIMULATION       = "FALSE",
-    parameter RESULT_COUNT_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT)
+    parameter RESULT_COUNT_WIDTH = RESULT_COUNT == 1 ? 1 : $clog2(RESULT_COUNT),
+    // Don't change these unless you know what you are doing
+    parameter SOFT_START_FACTOR_WIDTH = 16,
+    // Output most negative value: -2^(CLIPPED_SETPOINT_WIDTH-10-1) mA
+    parameter SETPOINT_WIDTH   = 28
     ) (
     input clk,
     input fofbEnabled,
@@ -46,8 +50,7 @@ localparam integer KI_WIDTH = 22;
 localparam integer KI_INTEGER_WIDTH = 4;   // KI range [0, 16)
 localparam integer KI_TERM_WIDTH = DIN_WIDTH + KI_INTEGER_WIDTH;
 
-// Output most negative value: -2^(CLIPPED_SETPOINT_WIDTH-10-1) mA
-localparam SETPOINT_WIDTH = 28;
+// One but extra to detect over/underflow
 localparam UNCLIPPED_SETPOINT_WIDTH = SETPOINT_WIDTH + 1;
 
 // Startup + KP/KI extraction
@@ -117,8 +120,6 @@ end
 
 /////////////////////////////////////////////////////////////////////////////
 // Serialize outputs and apply kps/kis
-
-localparam SOFT_START_FACTOR_WIDTH = 16;
 
 wire activeStrobe = active[0] && !active[1];
 wire signed [SETPOINT_WIDTH-1:0] ffbKpSetp;
