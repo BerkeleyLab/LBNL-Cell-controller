@@ -16,13 +16,21 @@
 /*
  * FOFB DSP definifions
  */
+
+// Maximum of 16 commands
 #define CFG_DSP_CMD_LATCH_ADDRESS        0
 #define CFG_DSP_CMD_LATCH_HIGH_VALUE     1
 #define CFG_DSP_CMD_WRITE_MATRIX_ELEMENT 2
 #define CFG_DSP_CMD_WRITE_FOFB_GAIN      3
 #define CFG_DSP_CMD_WRITE_PS_OFFSET      4
-#define CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT  5
-#define CFG_DSP_CMD_WRITE_FFB_CLIP_LIMIT 6
+#define CFG_DSP_CMD_WRITE_KP_GAIN        5
+#define CFG_DSP_CMD_WRITE_KI_GAIN        6
+#define CFG_DSP_CMD_WRITE_KP_CLIP_LIMIT  7
+#define CFG_DSP_CMD_WRITE_KI_CLIP_LIMIT  8
+#define CFG_DSP_CMD_WRITE_ACC_CLIP_LIMIT 9
+#define CFG_DSP_CMD_WRITE_ACC_CFG        10
+#define CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT  11
+
 #define CFG_DSP_CMD_SHIFT                28
 
 #define CFG_AWG_CAPACITY           65536
