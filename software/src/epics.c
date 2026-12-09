@@ -183,8 +183,18 @@ handleCommand(int commandArgCount, struct ccProtocolPacket *cmdp,
 
     switch (hi) {
     case CC_PROTOCOL_CMD_HI_FOFB_GAIN:
-            dspUpdateAll(CFG_DSP_CMD_WRITE_FOFB_GAIN, commandArgCount, cmdp->args);
+        switch(lo) {
+        case CC_PROTOCOL_CMD_LO_FOFB_GAIN_KP:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_KP_GAIN, commandArgCount, cmdp->args);
             break;
+
+        case CC_PROTOCOL_CMD_LO_FOFB_GAIN_KI:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_KI_GAIN, commandArgCount, cmdp->args);
+            break;
+
+        default: return -1;
+        }
+        break;
 
     case CC_PROTOCOL_CMD_HI_CLIP_LIMIT:
         switch(lo) {
@@ -192,8 +202,20 @@ handleCommand(int commandArgCount, struct ccProtocolPacket *cmdp,
             dspUpdateAll(CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT, commandArgCount, cmdp->args);
             break;
 
-        case CC_PROTOCOL_CMD_LO_CLIP_LIMIT_FFB:
-            dspUpdateAll(CFG_DSP_CMD_WRITE_FFB_CLIP_LIMIT, commandArgCount, cmdp->args);
+        case CC_PROTOCOL_CMD_LO_CLIP_LIMIT_KP:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_KP_CLIP_LIMIT, commandArgCount, cmdp->args);
+            break;
+
+        case CC_PROTOCOL_CMD_LO_CLIP_LIMIT_KI:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_KI_CLIP_LIMIT, commandArgCount, cmdp->args);
+            break;
+
+        case CC_PROTOCOL_CMD_LO_CLIP_LIMIT_ACC:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_ACC_CLIP_LIMIT, commandArgCount, cmdp->args);
+            break;
+
+        case CC_PROTOCOL_CMD_LO_CLIP_LIMIT_ACC_CFG:
+            dspUpdateAll(CFG_DSP_CMD_WRITE_ACC_CFG, commandArgCount, cmdp->args);
             break;
 
         default: return -1;
