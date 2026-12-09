@@ -50,16 +50,28 @@ localparam integer KI_TERM_WIDTH = DIN_WIDTH + KI_INTEGER_WIDTH;
 localparam SETPOINT_WIDTH = 28;
 localparam UNCLIPPED_SETPOINT_WIDTH = SETPOINT_WIDTH + 1;
 
-// Startup
-// Soft KP adjustment
-// KP multiplication
-// FFB clipping
-// FFB term
-// Accumulator
-// Accumulator clipping
-// KI + KP addition term
+// Startup + KP/KI extraction
+// Soft KP/KI adjustment
+// KP/KI multiplication
+// KP/KI term clipping
+// KP term delay / KI term accumulation
+// KP term delay 2 / Accumulator clipping
+// KP term + KI term
+// KP term + KI term saturation
 // Offset addition
 // Offset clipping
+localparam ACTIVE_K_LOAD_CHANNEL_IDX = 0;
+localparam ACTIVE_K_ADJUST_IDX = 1;
+localparam ACTIVE_K_MULT_IDX = 2;
+localparam ACTIVE_K_CLIP_IDX = 3;
+localparam ACTIVE_K_ACC_IDX = 4;
+localparam ACTIVE_KP_DELAY_1_IDX = ACTIVE_K_ACC_IDX;
+localparam ACTIVE_K_ACC_CLIP_IDX = 5;
+localparam ACTIVE_KP_DELAY_2_IDX = ACTIVE_K_ACC_CLIP_IDX;
+localparam ACTIVE_K_TERM_SUM_IDX = 6;
+localparam ACTIVE_K_TERM_SAT_IDX = 7;
+localparam ACTIVE_OFFSET_SUM_IDX = 8;
+localparam ACTIVE_OFFSET_CLIP_IDX = 9;
 localparam ACTIVE_MSB = 10;
 reg [ACTIVE_MSB:0] active = 0;
 
@@ -198,17 +210,18 @@ always @(posedge clk) begin
     end
 end
 
-
 reg signed [SETPOINT_WIDTH-1:0] ffbKpSetp_d1 = 0;
+reg signed [UNCLIPPED_SETPOINT_WIDTH-1:0] accSum = 0;
 
 always @(posedge clk) begin
     if (accClr) begin
-        for (i = 0; i < RESULT_COUNT; i = i + 1) begin
-            acc[i] <= {UNCLIPPED_SETPOINT_WIDTH{1'b0}};
-        end
+        accSum <= 0;
     end
-    else if (!accFreeze) begin
-        acc[accChannelIndex] <= acc[accChannelIndex] + ffbKiSetp;
+    else if (accFreeze) begin
+        accSum <= acc[accChannelIndex];
+    end
+    else begin
+        accSum <= acc[accChannelIndex] + ffbKiSetp;
     end
 
     // Match KP term latency to KI accumulator term
@@ -229,11 +242,22 @@ always @(posedge clk) begin
         accClipLevels[writeAddress] <= writeData[SETPOINT_WIDTH-1:0];
     end
 
-    if (acc[accClipChannelIndex] > accClipLevelQ) begin
-        acc[accClipChannelIndex] <= accClipLevelQ;
+    if (accClr) begin
+        for (i = 0; i < RESULT_COUNT; i = i + 1) begin
+            acc[i] <= {UNCLIPPED_SETPOINT_WIDTH{1'b0}};
+        end
     end
-    else if (acc[accClipChannelIndex] < -accClipLevelQ) begin
-        acc[accClipChannelIndex] <= -accClipLevelQ;
+    // We only accumulate if data is valid
+    else if (active[ACTIVE_K_ACC_CLIP_IDX]) begin
+        if (accSum > accClipLevelQ) begin
+            acc[accClipChannelIndex] <= accClipLevelQ;
+        end
+        else if (accSum < -accClipLevelQ) begin
+            acc[accClipChannelIndex] <= -accClipLevelQ;
+        end
+        else begin
+            acc[accClipChannelIndex] <= accSum;
+        end
     end
 
     // Match KP term latency to KI clipping term

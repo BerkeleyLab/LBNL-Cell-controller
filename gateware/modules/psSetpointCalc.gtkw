@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
-[*] Tue Dec  8 23:05:19 2026
+[*] Wed Dec  9 02:01:38 2026
 [*]
 [dumpfile] "/home/lrusso/repos/cell-controller/gateware/modules/psSetpointCalc.vcd"
-[dumpfile_mtime] "Tue Dec  8 22:56:33 2026"
-[dumpfile_size] 632012
+[dumpfile_mtime] "Wed Dec  9 01:19:51 2026"
+[dumpfile_size] 661196
 [savefile] "/home/lrusso/repos/cell-controller/gateware/modules/psSetpointCalc.gtkw"
-[timestart] 20916
-[size] 1291 1340
-[pos] -3 84
-*-7.300000 21230 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[timestart] 22007
+[size] 1419 1340
+[pos] -3 94
+*-7.300000 22450 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] psSetpointCalc_tb.
 [treeopen] psSetpointCalc_tb.psSetpointCalc.
 [sst_width] 249
@@ -133,7 +133,6 @@ psSetpointCalc_tb.psSetpointCalc.accClipLevelQ[27:0]
 @28
 psSetpointCalc_tb.psSetpointCalc.accClipWriteStrobe
 psSetpointCalc_tb.psSetpointCalc.accClr
-psSetpointCalc_tb.psSetpointCalc.accFreeze
 psSetpointCalc_tb.psSetpointCalc.activeStrobe
 @22
 psSetpointCalc_tb.psSetpointCalc.active[10:0]
@@ -147,9 +146,16 @@ psSetpointCalc_tb.psSetpointCalc.fofbEnabled
 psSetpointCalc_tb.psSetpointCalc.din[623:0]
 @420
 psSetpointCalc_tb.psSetpointCalc.ffbKiSetp[27:0]
-@421
-psSetpointCalc_tb.psSetpointCalc.\acc[0][28:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.accCfgWriteStrobe
+psSetpointCalc_tb.psSetpointCalc.accClr
+psSetpointCalc_tb.psSetpointCalc.accClrCSR
+psSetpointCalc_tb.psSetpointCalc.accFreezeCSR
+@24
+psSetpointCalc_tb.psSetpointCalc.state[1:0]
+psSetpointCalc_tb.psSetpointCalc.accChannelIndex[4:0]
 @420
+psSetpointCalc_tb.psSetpointCalc.\acc[0][28:0]
 psSetpointCalc_tb.psSetpointCalc.\acc[1][28:0]
 psSetpointCalc_tb.psSetpointCalc.\acc[2][28:0]
 psSetpointCalc_tb.psSetpointCalc.\acc[3][28:0]
@@ -246,5 +252,26 @@ psSetpointCalc_tb.psSetpointCalc.kiErrGain.outClipChannelIndex[4:0]
 psSetpointCalc_tb.psSetpointCalc.kiErrGain.outClipLevelQ[27:0]
 psSetpointCalc_tb.psSetpointCalc.kiErrGain.outTermClipped[27:0]
 psSetpointCalc_tb.psSetpointCalc.kiErrGain.dout[27:0]
+@28
+psSetpointCalc_tb.psSetpointCalc.intClippedTLAST
+psSetpointCalc_tb.psSetpointCalc.intClippedTVALID
+@421
+psSetpointCalc_tb.psSetpointCalc.psClippedSetpoint[27:0]
+@c00028
+psSetpointCalc_tb.psSetpointCalc.active[10:0]
+@28
+(0)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(1)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(2)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(3)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(4)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(5)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(6)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(7)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(8)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(9)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+(10)psSetpointCalc_tb.psSetpointCalc.active[10:0]
+@1401200
+-group_end
 [pattern_trace] 1
 [pattern_trace] 0

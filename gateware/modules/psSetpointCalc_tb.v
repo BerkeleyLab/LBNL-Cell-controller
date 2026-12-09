@@ -76,6 +76,7 @@ reg [KP_WIDTH-1:0] kis [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] kpClipLevels [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] kiClipLevels [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] accClipLevels [0:RESULT_COUNT-1];
+reg [1:0] accCfg;
 reg signed [PS_OFFSET_WIDTH-1:0] psOffsets [0:RESULT_COUNT-1];
 reg [CLIP_WIDTH-1:0] psClipLevels [0:RESULT_COUNT-1];
 reg signed [31:0] expected;
@@ -93,7 +94,16 @@ initial begin
     end
 end
 
+wire accClr = accCfg[0];
+wire accFreeze = accCfg[1];
+
 always @(posedge clk) begin
+    if (accClr) begin
+        for (i = 0; i < RESULT_COUNT; i = i + 1) begin
+            acc[i] = 0;
+        end
+    end
+
     if (SETPOINT_TVALID) begin
         ikp = $rtoi($itor(kps[idx]) / unityKP);
 
@@ -112,7 +122,11 @@ always @(posedge clk) begin
         if (kiTerm < -kiLimit) kiTerm = -kiLimit;
 
         accLimit = accClipLevels[idx];
-        acc[idx] = acc[idx] + kiTerm;
+
+        if (!accFreeze) begin
+            acc[idx] = acc[idx] + kiTerm;
+        end
+
         if (acc[idx] > accLimit) acc[idx] = accLimit;
         if (acc[idx] < -accLimit) acc[idx] = -accLimit;
         accTerm = acc[idx];
@@ -183,6 +197,7 @@ begin
         setKpClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
         setKiClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
         setAccClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
+        setAccCfg(1'b0, 1'b0);
         setPsOffst(chan, 1024+chan);
         setSupplyClipLevel(chan, {1'b0, {CLIP_WIDTH-1{1'b1}}});
     end
@@ -218,6 +233,9 @@ begin
     newData(-64);
     newData(1280);
     newData(-1280);
+
+    setAccCfg(1'b1, 1'b0);
+    newData(128000);
 
     if (fail) begin
         $display("# FAIL");
@@ -351,6 +369,26 @@ task setAccClipLevel;
             GPIO_OUT <= {DBUS_WIDTH{1'bx}};
             writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
         end
+    end
+endtask
+
+task setAccCfg;
+    input clr;
+    input freeze;
+    begin
+        @(posedge clk) begin
+            accCfgWriteStrobe <= 1;
+            GPIO_OUT <= { {DBUS_WIDTH-2{1'b0}}, freeze, clr};
+            writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
+        end
+        accCfg = {freeze, clr};
+        @(posedge clk) begin
+            accCfgWriteStrobe <= 0;
+            GPIO_OUT <= {DBUS_WIDTH{1'bx}};
+            writeAddress <= {RESULT_COUNT_WIDTH{1'bx}};
+        end
+        // clr is a self-clearing bit
+        accCfg = {freeze, 1'b0};
     end
 endtask
 
