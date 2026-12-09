@@ -15,7 +15,7 @@ variables:
   DOCKER_DRIVER: overlay2
   GIT_SUBMODULE_STRATEGY: normal
   IMAGE_BASE: xilinx_env
-  IMAGE_VARIANT: bookworm
+  IMAGE_VARIANT: trixie
   DEFAULT_IMAGE: ${CI_REGISTRY}/${IMAGE_BASE}_${IMAGE_VARIANT}
   FF_SCRIPT_SECTIONS: "true"
 
