@@ -48,7 +48,7 @@ localparam int unsigned UNITY_SOFT_START_FACTOR = {1'b1, {SOFT_START_FACTOR_WIDT
 localparam int unsigned SOFT_START_INCREMENT = UNITY_SOFT_START_FACTOR / SOFT_START_STEPS;
 
 logic [SOFT_START_FACTOR_WIDTH-1:0] softStartFactor = '0;
-logic [SOFT_START_FACTOR_WIDTH:0] signedSoftStartFactor;
+logic signed [SOFT_START_FACTOR_WIDTH:0] signedSoftStartFactor;
 assign signedSoftStartFactor = {1'b0, softStartFactor};
 
 always_ff @(posedge clk) begin
