@@ -96,10 +96,18 @@ fofbCalc #(
                   .dout(fofbData));
 
 // Convert setpoint values to floating point AXI stream
-wire gainWriteStrobe = csrStrobe && (csrAction==CFG_DSP_CMD_WRITE_FOFB_GAIN);
-wire ffbClipWriteStrobe=csrStrobe&&(csrAction==CFG_DSP_CMD_WRITE_FFB_CLIP_LIMIT);
-wire psOffsetWriteStrobe=csrStrobe && (csrAction==CFG_DSP_CMD_WRITE_PS_OFFSET);
-wire psClipWriteStrobe=csrStrobe&&(csrAction==CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT);
+wire kpWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_KP_GAIN);
+wire kiWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_KI_GAIN);
+
+wire kpClipWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_KP_CLIP_LIMIT);
+wire kiClipWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_KI_CLIP_LIMIT);
+
+wire accClipWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_ACC_CLIP_LIMIT);
+wire accCfgWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_ACC_CFG);
+
+wire psOffsetWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_PS_OFFSET);
+wire psClipWriteStrobe = csrStrobe && (csrAction == CFG_DSP_CMD_WRITE_PS_CLIP_LIMIT);
+
 psSetpointCalc #(
     .SOFT_START_STEPS(SOFT_START_STEPS),
     .RESULT_COUNT(RESULT_COUNT),
@@ -107,14 +115,21 @@ psSetpointCalc #(
   psSetpointCalc (
     .clk(clk),
     .fofbEnabled(fofbEnabled),
-    .gainWriteStrobe(gainWriteStrobe),
-    .ffbClipWriteStrobe(ffbClipWriteStrobe),
+    .kpWriteStrobe(kpWriteStrobe),
+    .kiWriteStrobe(kiWriteStrobe),
+    .kpClipWriteStrobe(kpClipWriteStrobe),
+    .kiClipWriteStrobe(kiClipWriteStrobe),
+
+    .accClipWriteStrobe(accClipWriteStrobe),
+    .accCfgWriteStrobe(accCfgWriteStrobe),
     .psOffsetWriteStrobe(psOffsetWriteStrobe),
     .psClipWriteStrobe(psClipWriteStrobe),
     .writeAddress(coefficientWriteRow),
     .writeData(coefficientWriteValue),
+
     .dinToggle(fofbToggle),
     .din(fofbData),
+
     .SETPOINT_TVALID(SETPOINT_TVALID),
     .SETPOINT_TLAST(SETPOINT_TLAST),
     .SETPOINT_TDATA(SETPOINT_TDATA));
