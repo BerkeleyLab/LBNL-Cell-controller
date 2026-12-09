@@ -5,8 +5,8 @@
 #include <assert.h>
 
 #define CC_PROTOCOL_UDP_PORT        50006
-#define CC_PROTOCOL_MAGIC           0xCC001245
-#define CC_PROTOCOL_MAGIC_SWAPPED   0x451200CC
+#define CC_PROTOCOL_MAGIC           0xCC001246
+#define CC_PROTOCOL_MAGIC_SWAPPED   0x461200CC
 #define CC_PROTOCOL_ARG_CAPACITY    350
 
 #define CC_PROTOCOL_MAX_CELLS               32
@@ -60,11 +60,17 @@ static_assert(sizeof(struct ccProtocolPacket) == 1416,
 
 #define CC_PROTOCOL_CMD_HI_FOFB_ROW                 0x09000000
 #define CC_PROTOCOL_CMD_HI_PS_OFFSET                0x0B000000
+
 #define CC_PROTOCOL_CMD_HI_FOFB_GAIN                0x0C000000
+# define CC_PROTOCOL_CMD_LO_FOFB_GAIN_KP            0x000000
+# define CC_PROTOCOL_CMD_LO_FOFB_GAIN_KI            0x010000
 
 #define CC_PROTOCOL_CMD_HI_CLIP_LIMIT               0x0D000000
 # define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_PS           0x000000
-# define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_FFB          0x010000
+# define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_KP           0x010000
+# define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_KI           0x020000
+# define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_ACC          0x030000
+# define CC_PROTOCOL_CMD_LO_CLIP_LIMIT_ACC_CFG      0x040000
 
 #define CC_PROTOCOL_CMD_HI_I32ARRAY_OUT             0x0F000000
 # define CC_PROTOCOL_CMD_LO_I32A_BPM_SETPOINTS      0x000000
