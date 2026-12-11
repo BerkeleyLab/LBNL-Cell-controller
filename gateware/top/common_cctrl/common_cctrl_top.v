@@ -185,6 +185,14 @@ assign PMOD2_7 = 1'b0;
 
 //////////////////////////////////////////////////////////////////////////////
 // BNC board
+//
+wire [7:0] sysTriggerBus;
+forwardMultiCDC #(
+    .DATA_WIDTH(8))
+  forwardMultiCDCToSys (
+    .dataIn(evrTriggerBus),
+    .clk(sysClk),
+    .dataOut(sysTriggerBus));
 
 ioGeneric #(
     .NUM_CHANNELS(NUM_BNC_CHANNELS))
@@ -192,9 +200,9 @@ ioGeneric #(
     .clk(sysClk),
 
     .user_data_in({
+      sysTriggerBus[0],
       sysPSRBValidMarker,
       sysPSSPValidMarker,
-      sysFOFBSPValidMarker,
       sysFAmarker
     }),
 
