@@ -1,0 +1,58 @@
+[*]
+[*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
+[*] Mon Dec 14 23:25:50 2026
+[*]
+[dumpfile] "/home/lrusso/repos/cell-controller/gateware/modules/trigger_cdc_test/sim_build/trigger_cdc/dump.fst"
+[dumpfile_mtime] "Mon Dec 14 23:24:51 2026"
+[dumpfile_size] 2194
+[savefile] "/home/lrusso/repos/cell-controller/gateware/modules/trigger_cdc_test/trigger_cdc.gtkw"
+[timestart] 0
+[size] 1555 1340
+[pos] -4 4
+*-16.200001 290000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 249
+[signals_width] 228
+[sst_expanded] 1
+[sst_vpaned_height] 419
+@420
+trigger_cdc.FIFO_AW
+trigger_cdc.NUM_TRIG
+@28
+trigger_cdc.rst_a
+trigger_cdc.src_rst
+trigger_cdc.src_clk
+@800022
+trigger_cdc.src_trig[7:0]
+@28
+(0)trigger_cdc.src_trig[7:0]
+(1)trigger_cdc.src_trig[7:0]
+(2)trigger_cdc.src_trig[7:0]
+(3)trigger_cdc.src_trig[7:0]
+(4)trigger_cdc.src_trig[7:0]
+(5)trigger_cdc.src_trig[7:0]
+(6)trigger_cdc.src_trig[7:0]
+(7)trigger_cdc.src_trig[7:0]
+@1001200
+-group_end
+@28
+trigger_cdc.dst_clk
+trigger_cdc.dst_rst
+@23
+trigger_cdc.dst_trig[7:0]
+@28
+trigger_cdc.changed
+trigger_cdc.we
+@22
+trigger_cdc.dout[7:0]
+@28
+trigger_cdc.empty
+trigger_cdc.full
+trigger_cdc.overflow
+trigger_cdc.re
+trigger_cdc.re_d
+trigger_cdc.src_overflow
+@22
+trigger_cdc.trig_d[7:0]
+trigger_cdc.trig_out[7:0]
+[pattern_trace] 1
+[pattern_trace] 0
