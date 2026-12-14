@@ -40,7 +40,9 @@ tests:
   stage: tests
   script: |
     cd ${CI_PROJECT_DIR}/gateware/modules && \
-    make checks
+    make checks && \
+    cd ${CI_PROJECT_DIR}/gateware/modules/trigger_cdc_test && \
+    python3 trigger_cdc_runner.py
 
 # Gateware jobs
 # Gitlab doesn't seem to suport the usage of variables in
