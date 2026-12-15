@@ -47,7 +47,6 @@ reg [SETPOINT_COUNTER_WIDTH:0] setpointCounter;
 wire setpointCounterDone = setpointCounter[SETPOINT_COUNTER_WIDTH];
 assign awgTLAST = setpointCounterDone;
 
-(*mark_debug=DEBUG*) reg trigger = 0;
 (*mark_debug=DEBUG*) reg addressMatch = 0;
 localparam ST_IDLE   = 2'd0,
            ST_ARMED  = 2'd1,
@@ -59,6 +58,10 @@ localparam MODE_RETRIGGER  = 2'd1;
 localparam MODE_CONTINUOUS = 2'd2;
 (*mark_debug=DEBUG*) reg [1:0] mode     = MODE_DISABLED;
 
+(*mark_debug=DEBUG*) wire trigger = ((csrStrobe && GPIO_OUT[27]) ||
+                                        (sysEvrTrigger && !sysEvrTrigger_d) ||
+                                        (mode == MODE_CONTINUOUS));
+
 assign status = { AWGrequest, AWGenabled, state,
                   1'b0, useFAmarker, mode,
                   {24-SAMPLE_INTERVAL_COUNTER_WIDTH{1'b0}},
@@ -66,10 +69,6 @@ assign status = { AWGrequest, AWGenabled, state,
 
 always @(posedge sysClk) begin
     sysEvrTrigger_d <= sysEvrTrigger;
-
-    trigger <= ((csrStrobe && GPIO_OUT[27])
-             || (sysEvrTrigger && !sysEvrTrigger_d)
-             || (mode == MODE_CONTINUOUS));
     addressMatch <= (readAddress == writeAddress);
 
     // DPRAM
@@ -104,6 +103,14 @@ always @(posedge sysClk) begin
             end
             else if (trigger) begin
                 state <= ST_ACTIVE;
+
+                // Sample trigger happened together with the trigger.
+                // No time to wait for sampleTrigger on ST_ACTIVE.
+                if (sampleTrigger) begin
+                    intervalCounter <= intervalCounterReload;
+                    setpointCounter <= SETPOINT_COUNT - 2;
+                    awgTVALID <= 1;
+                end
             end
         end
 
