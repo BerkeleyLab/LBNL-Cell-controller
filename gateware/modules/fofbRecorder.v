@@ -100,6 +100,10 @@ always @(posedge clk) begin
     end
 end
 
+wire trigger = ((sysEvrTrigger && !sysEvrTrigger_d) ||
+                awgRunning ||
+                (csrStrobe && GPIO_OUT[28]));
+
 // Recorder control
 always @(posedge clk) begin
     sysEvrTrigger_d <= sysEvrTrigger;
@@ -139,9 +143,7 @@ always @(posedge clk) begin
     end
     else begin
         if (state == ST_ARMED) begin
-            if ((sysEvrTrigger && !sysEvrTrigger_d)
-             || (awgRunning)
-             || (csrStrobe && GPIO_OUT[28])) begin
+            if (trigger) begin
                 triggered <= 1;
             end
         end
