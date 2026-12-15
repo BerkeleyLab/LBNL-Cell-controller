@@ -184,50 +184,6 @@ assign PMOD2_6 = 1'b0;
 assign PMOD2_7 = 1'b0;
 
 //////////////////////////////////////////////////////////////////////////////
-// BNC board
-//
-wire [7:0] sysTriggerBus;
-forwardMultiCDC #(
-    .DATA_WIDTH(8))
-  forwardMultiCDCToSys (
-    .dataIn(evrTriggerBus),
-    .clk(sysClk),
-    .dataOut(sysTriggerBus));
-
-ioGeneric #(
-    .NUM_CHANNELS(NUM_BNC_CHANNELS))
-  ioGenericBNC (
-    .clk(sysClk),
-
-    .user_data_in({
-      sysTriggerBus[0],
-      sysPSRBValidMarker,
-      sysPSSPValidMarker,
-      sysFAmarker
-    }),
-
-    //All outputs
-    .user_data_out(),
-
-    .user_dir_in({
-      NUM_BNC_CHANNELS{1'b0}
-    }),
-
-    .io_data_bidir({
-      PMOD1_3,
-      PMOD1_2,
-      PMOD1_1,
-      PMOD1_0
-    }),
-    .io_dir_out({
-      PMOD1_7,
-      PMOD1_6,
-      PMOD1_5,
-      PMOD1_4
-    })
-);
-
-//////////////////////////////////////////////////////////////////////////////
 // Boot Flash
 wire spiFlashClk;
 `ifndef SIMULATE
@@ -285,42 +241,83 @@ wire [3:0] iic_proc_i = { sda_sense, iic_proc_o[2:0] };
 
 /////////////////////////////////////////////////////////////////////////////
 // Event receiver
-wire [7:0] evrTriggerBus, evrDataBus;
+localparam NUM_EVR_TRIG = 8;
+
+wire [NUM_EVR_TRIG-1:0] evrTriggerBus, evrDataBus;
 wire evrFAmarker, evrRxLocked, evrIsSynchronized, evrHeartbeatPresent;
-reg sysFAenable = 0, evrFAenable;
+reg sysFAenable = 0;
+wire evrFAenable;
+
 evrSync evrSync(.clk(evrClk),
                 .triggerIn(evrTriggerBus[0]),
                 .FAenable(evrFAenable),
                 .FAmarker(evrFAmarker),
                 .isSynchronized(evrIsSynchronized),
                 .triggered(evrHeartbeatPresent));
-assign GPIO_IN[GPIO_IDX_EVENT_STATUS] = { 29'b0,
+
+wire sysFAmarker, evrTrigger2SysOverflow;
+wire [NUM_EVR_TRIG-1:0] sysTriggerBus;
+
+trigger_cdc #(
+    .NUM_TRIG(NUM_EVR_TRIG+1)
+) evr_trigger_to_sys_cdc (
+    .rst_a(1'b0),
+
+    .src_clk(evrClk),
+    .src_trig({evrFAmarker, evrTriggerBus}),
+
+    .src_overflow(evrTrigger2SysOverflow),
+
+    .dst_clk(sysClk),
+    .dst_trig({sysFAmarker, sysTriggerBus})
+);
+
+// We want the strobe to be cycle acurate with
+// the triggers/markers
+reg sysFAmarker_d = 0;
+always @(posedge sysClk) begin
+    sysFAmarker_d <= sysFAmarker;
+end
+
+wire sysFAstrobe = (sysFAmarker && !sysFAmarker_d);
+
+reg_tech_cdc evrFAenableCDC (
+    .I(sysFAenable),
+    .C(evrClk),
+    .O(evrFAenable)
+);
+
+wire auroraFAmarker, evrTrigger2AUoverflow;
+
+trigger_cdc #(
+    .NUM_TRIG(1)
+) evr_trigger_to_au_cdc (
+    .rst_a(1'b0),
+
+    .src_clk(evrClk),
+    .src_trig(evrFAmarker),
+
+    .src_overflow(evrTrigger2AUoverflow),
+
+    .dst_clk(auroraUserClk),
+    .dst_trig(auroraFAmarker)
+);
+
+// We want the strobe to be cycle acurate with
+// the triggers/markers
+reg auroraFAmarker_d = 0;
+always @(posedge auroraUserClk) begin
+    auroraFAmarker_d <= auroraFAmarker;
+end
+
+wire auroraFAstrobe = (auroraFAmarker && !auroraFAmarker_d);
+
+assign GPIO_IN[GPIO_IDX_EVENT_STATUS] = { 27'b0,
+                                          evrTrigger2AUoverflow,
+                                          evrTrigger2SysOverflow,
                                           evrRxLocked,
                                           evrIsSynchronized,
                                           evrHeartbeatPresent };
-(*ASYNC_REG="true"*) reg evrFAenable_m;
-always @(posedge evrClk) begin
-    evrFAenable_m <= sysFAenable;
-    evrFAenable   <= evrFAenable_m;
-end
-
-(*ASYNC_REG="true"*) reg auroraFAmarker_m;
-reg auroraFAmarker, auroraFAmarker_d, auroraFAstrobe;
-always @(posedge auroraUserClk) begin
-    auroraFAmarker_m <= evrFAmarker;
-    auroraFAmarker   <= auroraFAmarker_m;
-    auroraFAmarker_d <= auroraFAmarker;
-    auroraFAstrobe <= (auroraFAmarker && !auroraFAmarker_d);
-end
-
-(*ASYNC_REG="true"*) reg sysFAmarker_m;
-reg sysFAmarker, sysFAmarker_d, sysFAstrobe;
-always @(posedge sysClk) begin
-    sysFAmarker_m <= evrFAmarker;
-    sysFAmarker   <= sysFAmarker_m;
-    sysFAmarker_d <= sysFAmarker;
-    sysFAstrobe <= (sysFAmarker && !sysFAmarker_d);
-end
 
 // FOFB SP stretch
 
@@ -372,6 +369,44 @@ always @(posedge sysClk) begin
     PSRBValidStretch <= PSRBValidStretch - 1;
   end
 end
+
+//////////////////////////////////////////////////////////////////////////////
+// BNC board
+//
+
+ioGeneric #(
+    .NUM_CHANNELS(NUM_BNC_CHANNELS))
+  ioGenericBNC (
+    .clk(sysClk),
+
+    .user_data_in({
+      sysTriggerBus[0],
+      sysPSRBValidMarker,
+      sysPSSPValidMarker,
+      sysFAmarker
+    }),
+
+    //All outputs
+    .user_data_out(),
+
+    .user_dir_in({
+      NUM_BNC_CHANNELS{1'b0}
+    }),
+
+    .io_data_bidir({
+      PMOD1_3,
+      PMOD1_2,
+      PMOD1_1,
+      PMOD1_0
+    }),
+    .io_dir_out({
+      PMOD1_7,
+      PMOD1_6,
+      PMOD1_5,
+      PMOD1_4
+    })
+);
+
 
 //////////////////////////////////////////////////////////////////////////////
 // BPM and cell readout
@@ -932,7 +967,7 @@ psAWG #(.SETPOINT_COUNT(CFG_CHANNEL_COUNT),
          .dataStrobe(GPIO_STROBES[GPIO_IDX_AWG_DATA]),
          .GPIO_OUT(GPIO_OUT),
          .status(GPIO_IN[GPIO_IDX_AWG_CSR]),
-         .evrTrigger(evrTriggerBus[2]),
+         .sysEvrTrigger(sysTriggerBus[2]),
          .sysFAstrobe(sysFAstrobe),
          .AWGrequest(AWGrequest),
          .AWGenabled(AWGenabled),
@@ -1050,7 +1085,7 @@ fofbRecorder #(.BUFFER_CAPACITY(CFG_RECORDER_CAPACITY),
     .rxData(GPIO_IN[GPIO_IDX_WFR_R_RX_DATA]),
     .acqTimestamp({GPIO_IN[GPIO_IDX_WFR_R_SECONDS],
                    GPIO_IN[GPIO_IDX_WFR_R_TICKS]}),
-    .evrTrigger(evrTriggerBus[3]),
+    .sysEvrTrigger(sysTriggerBus[3]),
     .awgRunning(GPIO_IN[GPIO_IDX_AWG_CSR][29]),
     .tx_S_AXIS_TVALID(PS_SETPOINT_AXIS_TVALID),
     .tx_S_AXIS_TDATA(PS_SETPOINT_AXIS_TDATA),
@@ -1097,7 +1132,7 @@ frequencyCounters #(.NF(FREQ_COUNTERS_NUM),
 
 /////////////////////////////////////////////////////////////////////////////
 // Front panel
-assign FP_LED0_GRN = evrTriggerBus[0];
+assign FP_LED0_GRN = sysTriggerBus[0];
 assign FP_LED0_RED = 1'b0;
 wire   FP_LED1_STATE_RED, FP_LED1_STATE_YELLOW, FP_LED1_STATE_GREEN;
 assign FP_LED1_STATE_RED = !CELL_CCW_AuroraCoreStatus_channel_up
@@ -1119,7 +1154,7 @@ assign FP_LED2_RED = FP_LED2_STATE_YELLOW || FP_LED2_STATE_RED;
 
 /////////////////////////////////////////////////////////////////////////////
 // Marble LEDs
-assign MARBLE_LD16 = evrTriggerBus[0];
+assign MARBLE_LD16 = sysTriggerBus[0];
 assign MARBLE_LD17 = 0;
 
 /////////////////////////////////////////////////////////////////////////////
