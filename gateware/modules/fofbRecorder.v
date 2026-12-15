@@ -19,7 +19,7 @@ module fofbRecorder #(
     output reg [AXIS_WIDTH-1:0] rxData,
     output reg           [63:0] acqTimestamp,
 
-    input                       evrTrigger,
+    input                       sysEvrTrigger,
     input                       awgRunning,
 
     (*mark_debug=DEBUG*) input                       tx_S_AXIS_TVALID,
@@ -65,8 +65,7 @@ localparam ST_IDLE   = 2'd0,
            ST_FINISH = 2'd3;
 (*mark_debug=DEBUG*) reg [1:0] state;
 (*mark_debug=DEBUG*) reg full = 0;
-(*ASYNC_REG="TRUE"*) reg sysEvrTrigger_m;
-reg sysEvrTrigger, sysEvrTrigger_d;
+reg sysEvrTrigger_d = 0;
 reg triggered;
 
 // Statistics
@@ -103,18 +102,20 @@ end
 
 // Recorder control
 always @(posedge clk) begin
-    sysEvrTrigger_m <= evrTrigger;
-    sysEvrTrigger   <= sysEvrTrigger_m;
     sysEvrTrigger_d <= sysEvrTrigger;
+
     if (channelMapStrobe) begin
         activeChannels <= GPIO_OUT[CHANNEL_COUNT-1:0];
     end
+
     if (pretriggerInitStrobe) begin
         pretriggerRemainingInit <= GPIO_OUT[ADDRESS_WIDTH:0];
     end
+
     if (posttriggerInitStrobe) begin
         posttriggerRemainingInit <= GPIO_OUT[ADDRESS_WIDTH:0];
     end
+
     if (state == ST_IDLE) begin
         triggered <= 0;
         rxOffset <= 0;
@@ -144,6 +145,7 @@ always @(posedge clk) begin
                 triggered <= 1;
             end
         end
+
         if (tx_S_AXIS_TVALID) begin
             if (tx_S_AXIS_TLAST) begin
                 txChannel <= 0;
@@ -155,6 +157,7 @@ always @(posedge clk) begin
                 txOffset <= txOffset + 1;
             end
         end
+
         if (rx_S_AXIS_TVALID && activeChannels[rxChannel]) begin
             rxOffset <= rxOffset + 1;
             if (rxDone) begin
@@ -162,13 +165,16 @@ always @(posedge clk) begin
                 txOffset <= 0;
                 rxRemaining <= {1'b0, channelCount} - 2;
                 baseAddress <= baseAddress + channelCount;
+
                 case (state)
+
                 ST_FILL: begin
                     pretriggerRemaining <= pretriggerRemaining - 1;
                     if (pretriggerDone) begin
                         state <= ST_ARMED;
                     end
                 end
+
                 ST_ARMED: begin
                     triggerLocation <= baseAddress;
                     acqTimestamp <= timestamp;
@@ -183,6 +189,7 @@ always @(posedge clk) begin
                         end
                     end
                 end
+
                 ST_FINISH: begin
                     posttriggerRemaining <= posttriggerRemaining - 1;
                     if (posttriggerDone) begin
@@ -190,7 +197,10 @@ always @(posedge clk) begin
                         state <= ST_IDLE;
                     end
                 end
-                default: ;
+
+                default:
+                    state <= ST_IDLE;
+
                 endcase
             end
             else begin

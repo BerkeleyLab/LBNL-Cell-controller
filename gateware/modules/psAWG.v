@@ -16,7 +16,7 @@ module psAWG #(
     input       [DATA_WIDTH-1:0] GPIO_OUT,
     output wire [DATA_WIDTH-1:0] status,
 
-    input                        evrTrigger,
+    input                        sysEvrTrigger,
     input                        sysFAstrobe,
 
     output reg                   AWGrequest = 0,
@@ -36,9 +36,7 @@ reg useFAmarker = 0;
 (*mark_debug=DEBUG*)
 wire sampleTrigger = useFAmarker ? sysFAstrobe : intervalCounterDone;
 
-(*ASYNC_REG="true"*) reg sysEvrTrigger_m;
-(*mark_debug=DEBUG*) reg sysEvrTrigger;
-                     reg sysEvrTrigger_d;
+reg sysEvrTrigger_d = 0;
 
 (*mark_debug=DEBUG*) reg [ADDR_WIDTH-1:0] writeAddress, readAddress;
 reg [DATA_WIDTH-1:0] dpram [0:(1<<ADDR_WIDTH)-1], dpramQ;
@@ -67,9 +65,8 @@ assign status = { AWGrequest, AWGenabled, state,
                   intervalCounterReload };
 
 always @(posedge sysClk) begin
-    sysEvrTrigger_m <= evrTrigger;
-    sysEvrTrigger   <= sysEvrTrigger_m;
     sysEvrTrigger_d <= sysEvrTrigger;
+
     trigger <= ((csrStrobe && GPIO_OUT[27])
              || (sysEvrTrigger && !sysEvrTrigger_d)
              || (mode == MODE_CONTINUOUS));
@@ -98,6 +95,7 @@ always @(posedge sysClk) begin
                 state <= ST_ARMED;
             end
         end
+
         ST_ARMED: begin
             readAddress <= 0;
             intervalCounter <= ~0;
@@ -108,6 +106,7 @@ always @(posedge sysClk) begin
                 state <= ST_ACTIVE;
             end
         end
+
         ST_ACTIVE: begin
             if (sampleTrigger) begin
                 intervalCounter <= intervalCounterReload;
@@ -142,7 +141,10 @@ always @(posedge sysClk) begin
                 end
             end
         end
-        default: ;
+
+        default:
+            state <= ST_IDLE;
+
         endcase
     end
     else begin
