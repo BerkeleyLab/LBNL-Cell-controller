@@ -1250,6 +1250,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_GT_CLOCK_1 {GTXQ1} \
    CONFIG.C_GT_LOC_1 {X} \
    CONFIG.C_GT_LOC_8 {1} \
+   CONFIG.C_LINE_RATE {8} \
    CONFIG.C_REFCLK_FREQUENCY {125.000} \
    CONFIG.SINGLEEND_GTREFCLK {false} \
    CONFIG.SINGLEEND_INITCLK {true} \
@@ -1266,6 +1267,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_GT_LOC_3 {X} \
    CONFIG.C_GT_LOC_4 {X} \
    CONFIG.C_GT_LOC_6 {1} \
+   CONFIG.C_LINE_RATE {8} \
    CONFIG.C_REFCLK_FREQUENCY {125.000} \
    CONFIG.crc_mode {true} \
    CONFIG.drp_mode {Native} \
@@ -1278,6 +1280,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_GT_LOC_1 {X} \
    CONFIG.C_GT_LOC_3 {1} \
    CONFIG.C_GT_LOC_4 {X} \
+   CONFIG.C_LINE_RATE {8} \
    CONFIG.C_REFCLK_FREQUENCY {125.000} \
    CONFIG.crc_mode {true} \
    CONFIG.drp_mode {Native} \
@@ -1289,6 +1292,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_GT_CLOCK_1 {GTXQ0} \
    CONFIG.C_GT_LOC_1 {X} \
    CONFIG.C_GT_LOC_4 {1} \
+   CONFIG.C_LINE_RATE {8} \
    CONFIG.C_REFCLK_FREQUENCY {125.000} \
    CONFIG.crc_mode {true} \
    CONFIG.drp_mode {Native} \
@@ -1300,6 +1304,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_GT_CLOCK_1 {GTXQ0} \
    CONFIG.C_GT_LOC_1 {X} \
    CONFIG.C_GT_LOC_4 {1} \
+   CONFIG.C_LINE_RATE {8} \
    CONFIG.C_REFCLK_FREQUENCY {125.000} \
    CONFIG.crc_mode {true} \
    CONFIG.drp_mode {Native} \
@@ -1308,11 +1313,11 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   # Create instance: clk_wiz_0, and set properties
   set clk_wiz_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:clk_wiz:6.0 clk_wiz_0 ]
   set_property -dict [ list \
-   CONFIG.CLKIN1_JITTER_PS {204.8} \
+   CONFIG.CLKIN1_JITTER_PS {80.0} \
    CONFIG.CLKOUT1_DRIVES {BUFG} \
-   CONFIG.CLKOUT1_JITTER {181.092} \
-   CONFIG.CLKOUT1_PHASE_ERROR {165.531} \
-   CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {97.65625} \
+   CONFIG.CLKOUT1_JITTER {104.759} \
+   CONFIG.CLKOUT1_PHASE_ERROR {96.948} \
+   CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {250} \
    CONFIG.CLKOUT2_DRIVES {BUFG} \
    CONFIG.CLKOUT2_JITTER {189.047} \
    CONFIG.CLKOUT2_PHASE_ERROR {170.782} \
@@ -1324,16 +1329,17 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.CLKOUT6_DRIVES {BUFG} \
    CONFIG.CLKOUT7_DRIVES {BUFG} \
    CONFIG.MMCM_BANDWIDTH {OPTIMIZED} \
-   CONFIG.MMCM_CLKFBOUT_MULT_F {18} \
-   CONFIG.MMCM_CLKIN1_PERIOD {20.480} \
-   CONFIG.MMCM_CLKIN2_PERIOD {10.000} \
-   CONFIG.MMCM_CLKOUT0_DIVIDE_F {9} \
+   CONFIG.MMCM_CLKFBOUT_MULT_F {8} \
+   CONFIG.MMCM_CLKIN1_PERIOD {8.000} \
+   CONFIG.MMCM_CLKIN2_PERIOD {10.0} \
+   CONFIG.MMCM_CLKOUT0_DIVIDE_F {4} \
    CONFIG.MMCM_CLKOUT1_DIVIDE {1} \
    CONFIG.MMCM_COMPENSATION {ZHOLD} \
+   CONFIG.MMCM_DIVCLK_DIVIDE {1} \
    CONFIG.NUM_OUT_CLKS {1} \
-   CONFIG.PLL_CLKIN_PERIOD {20.480} \
+   CONFIG.PLL_CLKIN_PERIOD {8.000} \
    CONFIG.PRIMITIVE {PLL} \
-   CONFIG.PRIM_IN_FREQ {48.828125} \
+   CONFIG.PRIM_IN_FREQ {125} \
    CONFIG.USE_RESET {false} \
  ] $clk_wiz_0
 
@@ -1408,15 +1414,6 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.C_SIZE {1} \
  ] $util_vector_logic_1
 
-  # Create instance: xlconstant_one, and set properties
-  set xlconstant_one [ create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant:1.1 xlconstant_one ]
-
-  # Create instance: xlconstant_zero, and set properties
-  set xlconstant_zero [ create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant:1.1 xlconstant_zero ]
-  set_property -dict [ list \
-   CONFIG.CONST_VAL {0} \
- ] $xlconstant_zero
-
   # Create instance: xlconstant_zero_0, and set properties
   set xlconstant_zero_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant:1.1 xlconstant_zero_0 ]
   set_property -dict [ list \
@@ -1463,6 +1460,9 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net aurora_64b66b_0_crc_pass_fail_n [get_bd_pins aurora_64b66b_0/crc_pass_fail_n] [get_bd_pins core_status3/In1]
   connect_bd_net -net aurora_64b66b_0_crc_valid [get_bd_pins aurora_64b66b_0/crc_valid] [get_bd_pins core_status3/In2]
   connect_bd_net -net aurora_64b66b_0_gt_pll_lock [get_bd_pins aurora_64b66b_0/gt_pll_lock] [get_bd_pins core_status3/In3]
+  connect_bd_net -net aurora_64b66b_0_gt_qpllclk_quad2_out [get_bd_pins gt0_qplllock_out] [get_bd_pins aurora_64b66b_0/gt_qpllclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllclk_quad1_in]
+  connect_bd_net -net aurora_64b66b_0_gt_qplllock_out [get_bd_pins aurora_64b66b_0/gt_qplllock_out] [get_bd_pins aurora_64b66b_1/gt_qplllock_in] [get_bd_pins aurora_64b66b_2/gt_qplllock_in] [get_bd_pins aurora_64b66b_3/gt_qplllock_in] [get_bd_pins aurora_64b66b_4/gt_qplllock_in]
+  connect_bd_net -net aurora_64b66b_0_gt_qpllrefclklost_out [get_bd_pins aurora_64b66b_0/gt_qpllrefclklost_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclklost_in]
   connect_bd_net -net aurora_64b66b_0_hard_err [get_bd_pins aurora_64b66b_0/hard_err] [get_bd_pins core_status3/In4]
   connect_bd_net -net aurora_64b66b_0_lane_up [get_bd_pins aurora_64b66b_0/lane_up] [get_bd_pins core_status3/In5]
   connect_bd_net -net aurora_64b66b_0_mmcm_not_locked_out [get_bd_pins aurora_64b66b_0/mmcm_not_locked_out] [get_bd_pins core_status3/In7]
@@ -1515,8 +1515,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net init_clk_in_1 [get_bd_pins init_clk_in] [get_bd_pins aurora_64b66b_0/init_clk] [get_bd_pins aurora_64b66b_1/init_clk] [get_bd_pins aurora_64b66b_2/init_clk] [get_bd_pins aurora_64b66b_3/init_clk] [get_bd_pins aurora_64b66b_4/init_clk]
   connect_bd_net -net reset_1 [get_bd_pins auroraReset] [get_bd_pins aurora_64b66b_0/reset_pb] [get_bd_pins aurora_64b66b_1/reset_pb] [get_bd_pins aurora_64b66b_2/reset_pb] [get_bd_pins aurora_64b66b_3/reset_pb] [get_bd_pins aurora_64b66b_4/reset_pb] [get_bd_pins util_vector_logic_0/Op1]
   connect_bd_net -net util_vector_logic_0_Res [get_bd_pins data_downconverter10/reset_n] [get_bd_pins data_downconverter11/reset_n] [get_bd_pins data_downconverter12/reset_n] [get_bd_pins data_downconverter13/reset_n] [get_bd_pins data_upconverter1/reset_n] [get_bd_pins data_upconverter2/reset_n] [get_bd_pins data_upconverter3/reset_n] [get_bd_pins util_vector_logic_0/Res]
-  connect_bd_net -net xlconstant_0_dout [get_bd_pins gt0_qplllock_out] [get_bd_pins gt0_qpllrefclklost_out] [get_bd_pins xlconstant_one/dout]
-  connect_bd_net -net xlconstant_3_dout [get_bd_pins aurora_64b66b_1/gt_qpllclk_quad2_in] [get_bd_pins aurora_64b66b_1/gt_qpllrefclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclk_quad1_in] [get_bd_pins xlconstant_zero/dout]
+  connect_bd_net -net xlconstant_3_dout [get_bd_pins gt0_qpllrefclklost_out] [get_bd_pins aurora_64b66b_0/gt_qpllrefclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclk_quad1_in]
   connect_bd_net -net xlconstant_5_dout [get_bd_pins core_status/In7] [get_bd_pins core_status1/In7] [get_bd_pins core_status2/In7] [get_bd_pins core_status4/In7] [get_bd_pins xlconstant_zero_0/dout]
 
   # Restore current instance
