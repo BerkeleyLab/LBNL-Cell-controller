@@ -1,6 +1,7 @@
 module cctrl_aurora_8b10b_marble_top #(
   parameter          AURORA_TYPE               = "8b10b",
   parameter          NUM_BNC_CHANNELS          = 4,
+  parameter          WITH_EVR_GT_COMMON        = "true",
   parameter          EVR_ILA_CHIPSCOPE_DBG     = "FALSE",
   parameter          BPM_TEST_AURORA_ILA_CHIPSCOPE_DBG = "FALSE",
   parameter          FMPS_ILA_CHIPSCOPE_DBG     = "FALSE"
@@ -87,6 +88,7 @@ module cctrl_aurora_8b10b_marble_top #(
 common_cctrl_top #(
   .AURORA_TYPE                        (AURORA_TYPE),
   .NUM_BNC_CHANNELS                   (NUM_BNC_CHANNELS),
+  .WITH_EVR_GT_COMMON                 (WITH_EVR_GT_COMMON),
   .EVR_ILA_CHIPSCOPE_DBG              (EVR_ILA_CHIPSCOPE_DBG),
   .BPM_TEST_AURORA_ILA_CHIPSCOPE_DBG  (BPM_TEST_AURORA_ILA_CHIPSCOPE_DBG),
   .FMPS_ILA_CHIPSCOPE_DBG             (FMPS_ILA_CHIPSCOPE_DBG)

@@ -3,6 +3,7 @@ module common_cctrl_top #(
   `include "gpioIDX.vh"
   parameter          AURORA_TYPE               = "8b10b",
   parameter          NUM_BNC_CHANNELS          = 4,
+  parameter          WITH_EVR_GT_COMMON        = "true",
   parameter          EVR_ILA_CHIPSCOPE_DBG     = "FALSE",
   parameter          BPM_TEST_AURORA_ILA_CHIPSCOPE_DBG = "FALSE",
   parameter          FMPS_ILA_CHIPSCOPE_DBG     = "FALSE"
@@ -464,7 +465,10 @@ wire  [1:0] dbgRxNotInTable;
 wire  [1:0] dbgRxDispErr;
 
 wire evrTxClk;
-evrGTXwrapper #(.DEBUG("false"))
+evrGTXwrapper #(
+  .DEBUG("false"),
+  .WITH_GT_COMMON(WITH_EVR_GT_COMMON)
+)
   evrGTXwrapper (
     .sysClk(sysClk),
     .sysGPIO_OUT(GPIO_OUT),
