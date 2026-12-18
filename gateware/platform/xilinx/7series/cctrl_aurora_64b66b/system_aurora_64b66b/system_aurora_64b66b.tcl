@@ -1310,6 +1310,9 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
    CONFIG.drp_mode {Native} \
  ] $aurora_64b66b_4
 
+  # Create instance: aurora_quad_b_common_0, and set properties
+  set aurora_quad_b_common_0 [ create_bd_cell -type ip -vlnv lbl.gov:user:aurora_quad_b_common:1.0 aurora_quad_b_common_0 ]
+
   # Create instance: clk_wiz_0, and set properties
   set clk_wiz_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:clk_wiz:6.0 clk_wiz_0 ]
   set_property -dict [ list \
@@ -1460,9 +1463,9 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net aurora_64b66b_0_crc_pass_fail_n [get_bd_pins aurora_64b66b_0/crc_pass_fail_n] [get_bd_pins core_status3/In1]
   connect_bd_net -net aurora_64b66b_0_crc_valid [get_bd_pins aurora_64b66b_0/crc_valid] [get_bd_pins core_status3/In2]
   connect_bd_net -net aurora_64b66b_0_gt_pll_lock [get_bd_pins aurora_64b66b_0/gt_pll_lock] [get_bd_pins core_status3/In3]
-  connect_bd_net -net aurora_64b66b_0_gt_qpllclk_quad2_out [get_bd_pins gt0_qplllock_out] [get_bd_pins aurora_64b66b_0/gt_qpllclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllclk_quad1_in]
-  connect_bd_net -net aurora_64b66b_0_gt_qplllock_out [get_bd_pins aurora_64b66b_0/gt_qplllock_out] [get_bd_pins aurora_64b66b_1/gt_qplllock_in] [get_bd_pins aurora_64b66b_2/gt_qplllock_in] [get_bd_pins aurora_64b66b_3/gt_qplllock_in] [get_bd_pins aurora_64b66b_4/gt_qplllock_in]
-  connect_bd_net -net aurora_64b66b_0_gt_qpllrefclklost_out [get_bd_pins aurora_64b66b_0/gt_qpllrefclklost_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclklost_in]
+  connect_bd_net -net aurora_64b66b_0_gt_qpllclk_quad2_out [get_bd_pins aurora_64b66b_0/gt_qpllclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllclk_quad1_in]
+  connect_bd_net -net aurora_64b66b_0_gt_qplllock_out [get_bd_pins gt0_qplllock_out] [get_bd_pins aurora_64b66b_0/gt_qplllock_out] [get_bd_pins aurora_64b66b_1/gt_qplllock_in] [get_bd_pins aurora_64b66b_2/gt_qplllock_in] [get_bd_pins aurora_64b66b_3/gt_qplllock_in]
+  connect_bd_net -net aurora_64b66b_0_gt_qpllrefclklost_out [get_bd_pins gt0_qpllrefclklost_out] [get_bd_pins aurora_64b66b_0/gt_qpllrefclklost_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclklost_in]
   connect_bd_net -net aurora_64b66b_0_hard_err [get_bd_pins aurora_64b66b_0/hard_err] [get_bd_pins core_status3/In4]
   connect_bd_net -net aurora_64b66b_0_lane_up [get_bd_pins aurora_64b66b_0/lane_up] [get_bd_pins core_status3/In5]
   connect_bd_net -net aurora_64b66b_0_mmcm_not_locked_out [get_bd_pins aurora_64b66b_0/mmcm_not_locked_out] [get_bd_pins core_status3/In7]
@@ -1495,8 +1498,8 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net aurora_64b66b_4_hard_err [get_bd_pins aurora_64b66b_4/hard_err] [get_bd_pins core_status4/In4]
   connect_bd_net -net aurora_64b66b_4_lane_up [get_bd_pins aurora_64b66b_4/lane_up] [get_bd_pins core_status4/In5]
   connect_bd_net -net aurora_64b66b_4_soft_err [get_bd_pins aurora_64b66b_4/soft_err] [get_bd_pins core_status4/In6]
-  connect_bd_net -net aurora_8b10b_0_gt_refclk1_out [get_bd_pins auroraRefClk] [get_bd_pins aurora_64b66b_0/gt_refclk1_out] [get_bd_pins aurora_64b66b_1/refclk1_in] [get_bd_pins aurora_64b66b_2/refclk1_in] [get_bd_pins aurora_64b66b_3/refclk1_in] [get_bd_pins aurora_64b66b_4/refclk1_in]
-  connect_bd_net -net aurora_8b10b_0_gt_reset_out [get_bd_pins gtxResetOut] [get_bd_pins aurora_64b66b_0/gt_reset_out] [get_bd_pins aurora_64b66b_1/pma_init] [get_bd_pins aurora_64b66b_2/pma_init] [get_bd_pins aurora_64b66b_3/pma_init] [get_bd_pins aurora_64b66b_4/pma_init]
+  connect_bd_net -net aurora_8b10b_0_gt_refclk1_out [get_bd_pins auroraRefClk] [get_bd_pins aurora_64b66b_0/gt_refclk1_out] [get_bd_pins aurora_64b66b_1/refclk1_in] [get_bd_pins aurora_64b66b_2/refclk1_in] [get_bd_pins aurora_64b66b_3/refclk1_in] [get_bd_pins aurora_64b66b_4/refclk1_in] [get_bd_pins aurora_quad_b_common_0/gt_refclk_in]
+  connect_bd_net -net aurora_8b10b_0_gt_reset_out [get_bd_pins gtxResetOut] [get_bd_pins aurora_64b66b_0/gt_reset_out] [get_bd_pins aurora_64b66b_1/pma_init] [get_bd_pins aurora_64b66b_2/pma_init] [get_bd_pins aurora_64b66b_3/pma_init] [get_bd_pins aurora_64b66b_4/pma_init] [get_bd_pins aurora_quad_b_common_0/qpll_reset_in]
   connect_bd_net -net aurora_8b10b_0_pll_not_locked_out [get_bd_pins pll_not_locked_out] [get_bd_pins util_vector_logic_1/Res]
   connect_bd_net -net aurora_8b10b_0_sync_clk_out [get_bd_pins aurora_64b66b_0/sync_clk_out] [get_bd_pins aurora_64b66b_1/sync_clk] [get_bd_pins aurora_64b66b_2/sync_clk] [get_bd_pins aurora_64b66b_3/sync_clk] [get_bd_pins aurora_64b66b_4/sync_clk]
   connect_bd_net -net aurora_8b10b_0_user_clk_out [get_bd_pins aurora_64b66b_0/user_clk_out] [get_bd_pins aurora_64b66b_1/user_clk] [get_bd_pins aurora_64b66b_2/user_clk] [get_bd_pins aurora_64b66b_3/user_clk] [get_bd_pins aurora_64b66b_4/user_clk] [get_bd_pins clk_wiz_0/clk_in1] [get_bd_pins data_downconverter10/S_CLK] [get_bd_pins data_downconverter11/S_CLK] [get_bd_pins data_downconverter12/S_CLK] [get_bd_pins data_downconverter13/S_CLK] [get_bd_pins data_upconverter1/M_CLK] [get_bd_pins data_upconverter2/M_CLK] [get_bd_pins data_upconverter3/M_CLK]
@@ -1512,10 +1515,14 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net data_downconverter12_STATUS_OUT [get_bd_pins CORE_STATUS1] [get_bd_pins data_downconverter12/STATUS_OUT]
   connect_bd_net -net data_downconverter13_STATUS_OUT [get_bd_pins CORE_STATUS] [get_bd_pins data_downconverter13/STATUS_OUT]
   connect_bd_net -net gt_reset_1 [get_bd_pins gtxReset] [get_bd_pins aurora_64b66b_0/pma_init]
-  connect_bd_net -net init_clk_in_1 [get_bd_pins init_clk_in] [get_bd_pins aurora_64b66b_0/init_clk] [get_bd_pins aurora_64b66b_1/init_clk] [get_bd_pins aurora_64b66b_2/init_clk] [get_bd_pins aurora_64b66b_3/init_clk] [get_bd_pins aurora_64b66b_4/init_clk]
+  connect_bd_net -net init_clk_in_1 [get_bd_pins init_clk_in] [get_bd_pins aurora_64b66b_0/init_clk] [get_bd_pins aurora_64b66b_1/init_clk] [get_bd_pins aurora_64b66b_2/init_clk] [get_bd_pins aurora_64b66b_3/init_clk] [get_bd_pins aurora_64b66b_4/init_clk] [get_bd_pins aurora_quad_b_common_0/init_clk_in]
   connect_bd_net -net reset_1 [get_bd_pins auroraReset] [get_bd_pins aurora_64b66b_0/reset_pb] [get_bd_pins aurora_64b66b_1/reset_pb] [get_bd_pins aurora_64b66b_2/reset_pb] [get_bd_pins aurora_64b66b_3/reset_pb] [get_bd_pins aurora_64b66b_4/reset_pb] [get_bd_pins util_vector_logic_0/Op1]
   connect_bd_net -net util_vector_logic_0_Res [get_bd_pins data_downconverter10/reset_n] [get_bd_pins data_downconverter11/reset_n] [get_bd_pins data_downconverter12/reset_n] [get_bd_pins data_downconverter13/reset_n] [get_bd_pins data_upconverter1/reset_n] [get_bd_pins data_upconverter2/reset_n] [get_bd_pins data_upconverter3/reset_n] [get_bd_pins util_vector_logic_0/Res]
-  connect_bd_net -net xlconstant_3_dout [get_bd_pins gt0_qpllrefclklost_out] [get_bd_pins aurora_64b66b_0/gt_qpllrefclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclk_quad1_in]
+  connect_bd_net -net xlconstant_3_dout [get_bd_pins aurora_64b66b_0/gt_qpllrefclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclk_quad2_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclk_quad1_in]
+  connect_bd_net -net aurora_quad_b_common_0_gt_qpllclk_out [get_bd_pins aurora_quad_b_common_0/gt_qpllclk_out] [get_bd_pins aurora_64b66b_4/gt_qpllclk_quad1_in]
+  connect_bd_net -net aurora_quad_b_common_0_gt_qpllrefclk_out [get_bd_pins aurora_quad_b_common_0/gt_qpllrefclk_out] [get_bd_pins aurora_64b66b_4/gt_qpllrefclk_quad1_in]
+  connect_bd_net -net aurora_quad_b_common_0_gt_qplllock_out [get_bd_pins aurora_quad_b_common_0/gt_qplllock_out] [get_bd_pins aurora_64b66b_4/gt_qplllock_in]
+  connect_bd_net -net aurora_quad_b_common_0_gt_qpllrefclklost_out [get_bd_pins aurora_quad_b_common_0/gt_qpllrefclklost_out] [get_bd_pins aurora_64b66b_4/gt_qpllrefclklost_in]
   connect_bd_net -net xlconstant_5_dout [get_bd_pins core_status/In7] [get_bd_pins core_status1/In7] [get_bd_pins core_status2/In7] [get_bd_pins core_status4/In7] [get_bd_pins xlconstant_zero_0/dout]
 
   # Restore current instance
