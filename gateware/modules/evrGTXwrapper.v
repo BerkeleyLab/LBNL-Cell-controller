@@ -8,6 +8,8 @@
 // within 135 attempts ((19/20)^135=0.983e-3).
 
 module evrGTXwrapper #(
+    // Disable the GT instantiation if this is instantiated elsewhere
+    parameter WITH_GT_COMMON = "true",
     parameter DEBUG = "false"
     ) (
     input              sysClk,
@@ -37,6 +39,12 @@ module evrGTXwrapper #(
     (*mark_debug=DEBUG*) output wire  [1:0] dbgRxIsComma,
     (*mark_debug=DEBUG*) output wire  [1:0] dbgRxNotInTable,
     (*mark_debug=DEBUG*) output wire  [1:0] dbgRxDispErr);
+
+generate
+if (WITH_GT_COMMON != "true" && WITH_GT_COMMON != "false") begin
+    WITH_GT_COMMON_true_or_false_supported error();
+end
+endgenerate
 
 (*mark_debug=DEBUG*) wire [15:0] rxData;
 (*mark_debug=DEBUG*) wire [1:0] rxIsK, rxIsComma, rxNotInTable, rxDispErr;
@@ -273,100 +281,105 @@ evrmgt evrmgt_i (
 
 `endif
 
-///////////////////////////////////////////////////////////////////////////////
-// Xilinx Answer Record 43339
-// Instantiate a GTXE2_COMMON even though QPLL is unused.
-// Needed to set BIAS_CFG properly.
+generate
+if (WITH_GT_COMMON == "true") begin
 
-localparam WRAPPER_SIM_GTRESET_SPEEDUP ="false";
-localparam SIM_VERSION = "4.0";
-localparam QPLL_FBDIV_IN = 10'b0000100000;
-localparam QPLL_FBDIV_RATIO = 1'b1;
+    ///////////////////////////////////////////////////////////////////////////////
+    // Xilinx Answer Record 43339
+    // Instantiate a GTXE2_COMMON even though QPLL is unused.
+    // Needed to set BIAS_CFG properly.
 
-wire [15:0] tied_to_ground_vec_i = 0;
-wire tied_to_ground_i = 0;
-wire tied_to_vcc_i = 1;
-wire GT0_GTREFCLK0_COMMON_IN = refClk;
-wire GT0_QPLLLOCKDETCLK_IN = sysClk;
-wire GT0_QPLLRESET_IN = cpllreset;
-wire GT0_QPLLLOCK_OUT;
-wire GT0_QPLLREFCLKLOST_OUT;
+    localparam WRAPPER_SIM_GTRESET_SPEEDUP ="false";
+    localparam SIM_VERSION = "4.0";
+    localparam QPLL_FBDIV_IN = 10'b0000100000;
+    localparam QPLL_FBDIV_RATIO = 1'b1;
 
-// This code copied verbatim from the answer record:
+    wire [15:0] tied_to_ground_vec_i = 0;
+    wire tied_to_ground_i = 0;
+    wire tied_to_vcc_i = 1;
+    wire GT0_GTREFCLK0_COMMON_IN = refClk;
+    wire GT0_QPLLLOCKDETCLK_IN = sysClk;
+    wire GT0_QPLLRESET_IN = cpllreset;
+    wire GT0_QPLLLOCK_OUT;
+    wire GT0_QPLLREFCLKLOST_OUT;
 
-//_________________________________________________________________________
+    // This code copied verbatim from the answer record:
+
     //_________________________________________________________________________
-    //_________________________GTXE2_COMMON____________________________________
+        //_________________________________________________________________________
+        //_________________________GTXE2_COMMON____________________________________
 
-    GTXE2_COMMON #
-    (
-            // Simulation attributes
-            .SIM_RESET_SPEEDUP   (WRAPPER_SIM_GTRESET_SPEEDUP),
-            .SIM_QPLLREFCLK_SEL  (3'b001),
-            .SIM_VERSION         (SIM_VERSION),
+        GTXE2_COMMON #
+        (
+                // Simulation attributes
+                .SIM_RESET_SPEEDUP   (WRAPPER_SIM_GTRESET_SPEEDUP),
+                .SIM_QPLLREFCLK_SEL  (3'b001),
+                .SIM_VERSION         (SIM_VERSION),
 
 
-           //----------------COMMON BLOCK Attributes---------------
-            .BIAS_CFG                               (64'h0000040000001000),
-            .COMMON_CFG                             (32'h00000000),
-            .QPLL_CFG                               (27'h06801C1),
-            .QPLL_CLKOUT_CFG                        (4'b0000),
-            .QPLL_COARSE_FREQ_OVRD                  (6'b010000),
-            .QPLL_COARSE_FREQ_OVRD_EN               (1'b0),
-            .QPLL_CP                                (10'b0000011111),
-            .QPLL_CP_MONITOR_EN                     (1'b0),
-            .QPLL_DMONITOR_SEL                      (1'b0),
-            .QPLL_FBDIV                             (QPLL_FBDIV_IN),
-            .QPLL_FBDIV_MONITOR_EN                  (1'b0),
-            .QPLL_FBDIV_RATIO                       (QPLL_FBDIV_RATIO),
-            .QPLL_INIT_CFG                          (24'h000006),
-            .QPLL_LOCK_CFG                          (16'h21E8),
-            .QPLL_LPF                               (4'b1111),
-            .QPLL_REFCLK_DIV                        (1)
+               //----------------COMMON BLOCK Attributes---------------
+                .BIAS_CFG                               (64'h0000040000001000),
+                .COMMON_CFG                             (32'h00000000),
+                .QPLL_CFG                               (27'h06801C1),
+                .QPLL_CLKOUT_CFG                        (4'b0000),
+                .QPLL_COARSE_FREQ_OVRD                  (6'b010000),
+                .QPLL_COARSE_FREQ_OVRD_EN               (1'b0),
+                .QPLL_CP                                (10'b0000011111),
+                .QPLL_CP_MONITOR_EN                     (1'b0),
+                .QPLL_DMONITOR_SEL                      (1'b0),
+                .QPLL_FBDIV                             (QPLL_FBDIV_IN),
+                .QPLL_FBDIV_MONITOR_EN                  (1'b0),
+                .QPLL_FBDIV_RATIO                       (QPLL_FBDIV_RATIO),
+                .QPLL_INIT_CFG                          (24'h000006),
+                .QPLL_LOCK_CFG                          (16'h21E8),
+                .QPLL_LPF                               (4'b1111),
+                .QPLL_REFCLK_DIV                        (1)
 
-    )
-    gtxe2_common_0_i
-    (
-        //----------- Common Block  - Dynamic Reconfiguration Port (DRP) -----------
-        .DRPADDR                        (tied_to_ground_vec_i[7:0]),
-        .DRPCLK                         (tied_to_ground_i),
-        .DRPDI                          (tied_to_ground_vec_i[15:0]),
-        .DRPDO                          (),
-        .DRPEN                          (tied_to_ground_i),
-        .DRPRDY                         (),
-        .DRPWE                          (tied_to_ground_i),
-        //-------------------- Common Block  - Ref Clock Ports ---------------------
-        .GTGREFCLK                      (tied_to_ground_i),
-        .GTNORTHREFCLK0                 (tied_to_ground_i),
-        .GTNORTHREFCLK1                 (tied_to_ground_i),
-        .GTREFCLK0                      (GT0_GTREFCLK0_COMMON_IN),
-        .GTREFCLK1                      (tied_to_ground_i),
-        .GTSOUTHREFCLK0                 (tied_to_ground_i),
-        .GTSOUTHREFCLK1                 (tied_to_ground_i),
-        //----------------------- Common Block - QPLL Ports ------------------------
-        .QPLLDMONITOR                   (),
-        .QPLLFBCLKLOST                  (),
-        .QPLLLOCK                       (GT0_QPLLLOCK_OUT),
-        .QPLLLOCKDETCLK                 (GT0_QPLLLOCKDETCLK_IN),
-        .QPLLLOCKEN                     (tied_to_vcc_i),
-        .QPLLOUTCLK                     (),
-        .QPLLOUTREFCLK                  (),
-        .QPLLOUTRESET                   (tied_to_ground_i),
-        .QPLLPD                         (tied_to_ground_i),
-        .QPLLREFCLKLOST                 (GT0_QPLLREFCLKLOST_OUT),
-        .QPLLREFCLKSEL                  (3'b001),
-        .QPLLRESET                      (GT0_QPLLRESET_IN),
-        .QPLLRSVD1                      (16'b0000000000000000),
-        .QPLLRSVD2                      (5'b11111),
-        .REFCLKOUTMONITOR               (),
-        //--------------------------- Common Block Ports ---------------------------
-        .BGBYPASSB                      (tied_to_vcc_i),
-        .BGMONITORENB                   (tied_to_vcc_i),
-        .BGPDB                          (tied_to_vcc_i),
-        .BGRCALOVRD                     (5'b00000),
-        .PMARSVD                        (8'b00000000),
-        .RCALENB                        (tied_to_vcc_i)
+        )
+        gtxe2_common_0_i
+        (
+            //----------- Common Block  - Dynamic Reconfiguration Port (DRP) -----------
+            .DRPADDR                        (tied_to_ground_vec_i[7:0]),
+            .DRPCLK                         (tied_to_ground_i),
+            .DRPDI                          (tied_to_ground_vec_i[15:0]),
+            .DRPDO                          (),
+            .DRPEN                          (tied_to_ground_i),
+            .DRPRDY                         (),
+            .DRPWE                          (tied_to_ground_i),
+            //-------------------- Common Block  - Ref Clock Ports ---------------------
+            .GTGREFCLK                      (tied_to_ground_i),
+            .GTNORTHREFCLK0                 (tied_to_ground_i),
+            .GTNORTHREFCLK1                 (tied_to_ground_i),
+            .GTREFCLK0                      (GT0_GTREFCLK0_COMMON_IN),
+            .GTREFCLK1                      (tied_to_ground_i),
+            .GTSOUTHREFCLK0                 (tied_to_ground_i),
+            .GTSOUTHREFCLK1                 (tied_to_ground_i),
+            //----------------------- Common Block - QPLL Ports ------------------------
+            .QPLLDMONITOR                   (),
+            .QPLLFBCLKLOST                  (),
+            .QPLLLOCK                       (GT0_QPLLLOCK_OUT),
+            .QPLLLOCKDETCLK                 (GT0_QPLLLOCKDETCLK_IN),
+            .QPLLLOCKEN                     (tied_to_vcc_i),
+            .QPLLOUTCLK                     (),
+            .QPLLOUTREFCLK                  (),
+            .QPLLOUTRESET                   (tied_to_ground_i),
+            .QPLLPD                         (tied_to_ground_i),
+            .QPLLREFCLKLOST                 (GT0_QPLLREFCLKLOST_OUT),
+            .QPLLREFCLKSEL                  (3'b001),
+            .QPLLRESET                      (GT0_QPLLRESET_IN),
+            .QPLLRSVD1                      (16'b0000000000000000),
+            .QPLLRSVD2                      (5'b11111),
+            .REFCLKOUTMONITOR               (),
+            //--------------------------- Common Block Ports ---------------------------
+            .BGBYPASSB                      (tied_to_vcc_i),
+            .BGMONITORENB                   (tied_to_vcc_i),
+            .BGPDB                          (tied_to_vcc_i),
+            .BGRCALOVRD                     (5'b00000),
+            .PMARSVD                        (8'b00000000),
+            .RCALENB                        (tied_to_vcc_i)
 
-    );
+        );
+end
+endgenerate
 
 endmodule
