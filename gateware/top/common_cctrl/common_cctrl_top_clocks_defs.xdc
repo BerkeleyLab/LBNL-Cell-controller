@@ -25,5 +25,5 @@ set EVRTXOUTCLK_clk                     [get_clocks -of_objects [get_pins -hier 
 set EVRTXOUTCLK_period                  [get_property PERIOD $EVRTXOUTCLK_clk]
 
 # FOFB Ethernet clocks
-set FOFBETHCLK_clk                      [get_clocks -of_objects [get_pins -hier -filter {NAME =~ *psTx/PCS_PMA/inst/core_clocking_i/mmcm_adv_inst/CLKOUT0}]]
+set FOFBETHCLK_clk                      [get_clocks -of_objects [get_pins -hier -filter {NAME =~ *psTx*/core_clocking_i/mmcm_adv_inst/CLKOUT0}]]
 set FOFBETHCLK_period                   [get_property PERIOD $FOFBETHCLK_clk]
