@@ -5,6 +5,15 @@
 
 module fofbEthernet #(
     parameter          MAX_CORRECTOR_COUNT =  -1,
+    // "true"     : this instance owns the PCS/PMA shared logic, inside the
+    //              fofbPCS_PMA_with_shared_logic IP (including its GTXE2_COMMON)
+    // "external" : this instance owns the PCS/PMA shared logic (IBUFDS_GTE2,
+    //              clocking, resets) built in fabric, but the GTXE2_COMMON is
+    //              outside, connected through gt0_qplloutclk_in/refclk_in.
+    //              The PCS/PMA channels run from their CPLLs; the QPLL clock is
+    //              connected but not selected.
+    // "false"    : this instance uses the shared logic of another instance,
+    //              received through pcs_pma_shared
     parameter PCS_PMA_SHARED_LOGIC_IN_CORE = "false",
     parameter       [47:0] SRC_MAC_ADDRESS = -1,
     parameter       [31:0] SRC_IP_ADDRESS  = -1,
@@ -25,6 +34,11 @@ module fofbEthernet #(
 
     inout  wire            [9:0] pcs_pma_shared,
     inout  wire           [63:0] ethNonce,
+
+    // QPLL outputs of the quad's GTXE2_COMMON; used only when
+    // PCS_PMA_SHARED_LOGIC_IN_CORE == "external"
+    input  wire                  gt0_qplloutclk_in,
+    input  wire                  gt0_qplloutrefclk_in,
 
     input  wire                  clk200,
     input  wire                  ETH_REF_N, ETH_REF_P,
@@ -148,6 +162,92 @@ if (PCS_PMA_SHARED_LOGIC_IN_CORE == "true") begin
                             mmcm_locked_out,
                             gt0_qplloutclk_out,
                             gt0_qplloutrefclk_out };
+end
+else if (PCS_PMA_SHARED_LOGIC_IN_CORE == "external") begin
+  // Setpoint (transmit) link, shared logic built from the example design
+  // support files, without the GTXE2_COMMON
+  assign ethNonce = ethTxPacketNumber;
+  wire gtrefclk, gtrefclk_bufg;
+  wire txoutclk, rxoutclk;
+  wire mmcm_reset, mmcm_locked;
+  wire userclk, userclk2, rxuserclk, rxuserclk2;
+  wire pma_reset;
+  assign eth_gmii_rxd = 8'h00;
+  assign eth_gmii_rx_dv = 1'b0;
+
+  // IBUFDS_GTE2 on the reference clock, BUFGs, and the MMCM that makes
+  // userclk (62.5 MHz) and userclk2 (125 MHz) from TXOUTCLK
+  fofbPCS_PMA_shared_clocking core_clocking_i (
+    .gtrefclk_p(ETH_REF_P),
+    .gtrefclk_n(ETH_REF_N),
+    .txoutclk(txoutclk),
+    .rxoutclk(rxoutclk),
+    .mmcm_reset(mmcm_reset),
+    .gtrefclk(gtrefclk),
+    .gtrefclk_bufg(gtrefclk_bufg),
+    .mmcm_locked(mmcm_locked),
+    .userclk(userclk),
+    .userclk2(userclk2),
+    .rxuserclk(rxuserclk),
+    .rxuserclk2(rxuserclk2));
+
+  // PMA reset, synchronized to independent_clock_bufg
+  fofbPCS_PMA_shared_resets core_resets_i (
+    .reset(sysEthReset),
+    .independent_clock_bufg(clk200),
+    .pma_reset(pma_reset));
+
+`ifndef SIMULATE
+  fofbPCS_PMA_without_shared_logic PCS_PMA (
+  .gtrefclk_bufg(gtrefclk_bufg),   // input wire gtrefclk_bufg
+  .gtrefclk(gtrefclk),             // input wire gtrefclk
+  .txn(ETH_TX_N),                  // output wire txn
+  .txp(ETH_TX_P),                  // output wire txp
+  .rxn(ETH_RX_N),                  // input wire rxn
+  .rxp(ETH_RX_P),                  // input wire rxp
+  .independent_clock_bufg(clk200), // input wire independent_clock_bufg
+  .txoutclk(txoutclk),             // output wire txoutclk
+  .rxoutclk(rxoutclk),             // output wire rxoutclk
+  .resetdone(),                    // output wire resetdone
+  .cplllock(),                     // output wire cplllock
+  .mmcm_reset(mmcm_reset),         // output wire mmcm_reset
+  .userclk(userclk),               // input wire userclk
+  .userclk2(userclk2),             // input wire userclk2
+  .pma_reset(pma_reset),           // input wire pma_reset
+  .mmcm_locked(mmcm_locked),       // input wire mmcm_locked
+  .rxuserclk(rxuserclk),           // input wire rxuserclk
+  .rxuserclk2(rxuserclk2),         // input wire rxuserclk2
+  .gmii_txd(eth_gmii_txd),         // input wire [7 : 0] gmii_txd
+  .gmii_tx_en(eth_gmii_tx_en),     // input wire gmii_tx_en
+  .gmii_tx_er(1'b0),               // input wire gmii_tx_er
+  .gmii_rxd(),                     // output wire [7 : 0] gmii_rxd
+  .gmii_rx_dv(),                   // output wire gmii_rx_dv
+  .gmii_rx_er(),                   // output wire gmii_rx_er
+  .gmii_isolate(),                 // output wire gmii_isolate
+  .configuration_vector({ethAnEnable, 4'b0}), // input wire [4:0] configuration_vector
+  .an_interrupt(eth_an_interrupt), // output wire an_interrupt
+  .an_adv_config_vector(eth_an_adv_config_vector), // input wire [15 : 0] an_adv_config_vector
+  .an_restart_config(ethAnStart),  // input wire an_restart_config
+  .status_vector(eth_status_vector), // output wire [15 : 0] status_vector
+  .reset(pma_reset),               // input wire reset (as in the example design support module)
+  .signal_detect(1'b1),            // input wire signal_detect
+  .gt0_qplloutclk_in(gt0_qplloutclk_in),      // input wire gt0_qplloutclk_in
+  .gt0_qplloutrefclk_in(gt0_qplloutrefclk_in) // input wire gt0_qplloutrefclk_in
+  );
+`endif
+  assign ethClk = userclk2;
+  // Same layout as the "true" branch, so the "false" instance is unchanged.
+  // The QPLL bits forward the external GTXE2_COMMON outputs.
+  assign pcs_pma_shared = { gtrefclk,
+                            gtrefclk_bufg,
+                            userclk,
+                            userclk2,
+                            rxuserclk,
+                            rxuserclk2,
+                            pma_reset,
+                            mmcm_locked,
+                            gt0_qplloutclk_in,
+                            gt0_qplloutrefclk_in };
 end
 else begin
   // Readback (transmit) link
