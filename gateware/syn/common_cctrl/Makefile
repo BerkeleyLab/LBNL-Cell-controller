@@ -66,7 +66,6 @@ SYSTEM_TOP_TIM_XDC = $(TARGET)_top_clock_defs.xdc $(TARGET)_top_aurora_tim.xdc $
 # custom ip_cores that requires packaging
 include $(MODULES_DIR)/evr_axi_rules.mk
 include $(MODULES_DIR)/axi_lite_generic_reg_rules.mk
-include $(MODULES_DIR)/aurora_quad_b_common_rules.mk
 include $(MODULES_DIR)/bantamweightUDP_rules.mk
 include $(MODULES_DIR)/aggregate_rules.mk
 include $(MODULES_DIR)/drp_bridge_rules.mk
