@@ -1,0 +1,1 @@
+../common_cctrl/common_ctrl_fofb_pcs_pma_tim.xdc
