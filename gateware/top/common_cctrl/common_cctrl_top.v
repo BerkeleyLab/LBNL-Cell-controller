@@ -1406,6 +1406,12 @@ system_aurora_64b66b system_i (
     .auroraUserClk(auroraUserClk),
     .gt0_qplllock_out(gt0_qplllock_out),
     .gt0_qpllrefclklost_out(gt0_qpllrefclklost_out),
+    .gt_qpllclk_quad1_in(gt_qpllclk_quad1),             // quad 115 QPLL -> Aurora cores 2, 3
+    .gt_qpllrefclk_quad1_in(gt_qpllrefclk_quad1),
+    .gt_qplllock_quad1_in(gt_qplllock_quad1),
+    .gt_qpllrefclklost_quad1_in(gt_qpllrefclklost_quad1),
+    .gt_qpllclk_quad2_out(),                             // quad 116 QPLL (Aurora core 0); unused
+    .gt_qpllrefclk_quad2_out(),
     .pll_not_locked_out(pll_not_locked_out),
     .auroraReset(auroraReset),
     .auroraRefClk(auRefClk),
