@@ -710,6 +710,29 @@ cmdWAURORA(int argc, char **argv)
     return 0;
 }
 
+static int
+cmdAURLOOP(int argc, char **argv)
+{
+    char *endp;
+    unsigned int mode;
+
+    if (argc > 1) {
+        mode = strtoul(argv[1], &endp, 0);
+        if ((*endp != '\0') || (mode > 7)) {
+            printf("Usage: %s [mode]\n"
+                   "  0 normal, 1 near-end PCS, 2 near-end PMA,\n"
+                   "  4 far-end PMA, 6 far-end PCS\n", argv[0]);
+            return 1;
+        }
+        auroraSetLoopback(mode);
+        /* Aurora takes a bit to assert channel up */
+        microsecondSpin(100000);
+    }
+    printf("Aurora GT loopback: %u\n", auroraGetLoopback());
+    auroraReadoutShowStats(0);
+    return 0;
+}
+
 struct commandInfo {
     const char *name;
     int       (*handler)(int argc, char **argv);
@@ -736,6 +759,7 @@ static struct commandInfo commandTable[] = {
   { "tlog",       cmdTLOG,       "Start timing system event logger"   },
   { "userMGT",    cmdUMGT,       "User MGT reference clock adjustment" },
   { "wAurora",    cmdWAURORA,    "Write Aurora CSR"                   },
+  { "auLoop",     cmdAURLOOP,    "Set Aurora GT loopback mode"        },
 };
 
 static void
