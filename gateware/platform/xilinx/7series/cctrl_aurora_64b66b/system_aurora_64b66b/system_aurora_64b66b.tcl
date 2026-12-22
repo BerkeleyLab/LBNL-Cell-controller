@@ -1247,6 +1247,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   create_bd_pin -dir I -type rst gtxReset
   create_bd_pin -dir O -type rst gtxResetOut
   create_bd_pin -dir I -type clk init_clk_in
+  create_bd_pin -dir I -from 2 -to 0 loopback_in
   create_bd_pin -dir O -from 0 -to 0 pll_not_locked_out
   create_bd_pin -dir O -type clk user_clk_out
 
@@ -1522,6 +1523,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net reset_1 [get_bd_pins auroraReset] [get_bd_pins aurora_64b66b_0/reset_pb] [get_bd_pins aurora_64b66b_1/reset_pb] [get_bd_pins aurora_64b66b_2/reset_pb] [get_bd_pins aurora_64b66b_3/reset_pb] [get_bd_pins aurora_64b66b_4/reset_pb] [get_bd_pins util_vector_logic_0/Op1]
   connect_bd_net -net util_vector_logic_0_Res [get_bd_pins data_downconverter10/reset_n] [get_bd_pins data_downconverter11/reset_n] [get_bd_pins data_downconverter12/reset_n] [get_bd_pins data_downconverter13/reset_n] [get_bd_pins data_upconverter1/reset_n] [get_bd_pins data_upconverter2/reset_n] [get_bd_pins data_upconverter3/reset_n] [get_bd_pins util_vector_logic_0/Res]
   connect_bd_net -net aurora_64b66b_0_gt_qpllrefclk_quad2_out [get_bd_pins gt_qpllrefclk_quad2_out] [get_bd_pins aurora_64b66b_0/gt_qpllrefclk_quad2_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclk_quad2_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclk_quad1_in]
+  connect_bd_net -net loopback_in_1 [get_bd_pins loopback_in] [get_bd_pins aurora_64b66b_0/loopback] [get_bd_pins aurora_64b66b_1/loopback] [get_bd_pins aurora_64b66b_2/loopback] [get_bd_pins aurora_64b66b_3/loopback] [get_bd_pins aurora_64b66b_4/loopback]
   connect_bd_net -net gt_qpllclk_quad1_in_1 [get_bd_pins gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_2/gt_qpllclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllclk_quad1_in]
   connect_bd_net -net gt_qpllrefclk_quad1_in_1 [get_bd_pins gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_2/gt_qpllrefclk_quad1_in] [get_bd_pins aurora_64b66b_3/gt_qpllrefclk_quad1_in]
   connect_bd_net -net gt_qplllock_quad1_in_1 [get_bd_pins gt_qplllock_quad1_in] [get_bd_pins aurora_64b66b_2/gt_qplllock_in] [get_bd_pins aurora_64b66b_3/gt_qplllock_in]
@@ -1683,6 +1685,7 @@ proc create_root_design { parentCell } {
   set evrTriggerBus [ create_bd_port -dir O -from 7 -to 0 evrTriggerBus ]
   set gt0_qplllock_out [ create_bd_port -dir O -from 0 -to 0 gt0_qplllock_out ]
   set gt0_qpllrefclklost_out [ create_bd_port -dir O -from 0 -to 0 gt0_qpllrefclklost_out ]
+  set aurora_loopback [ create_bd_port -dir I -from 2 -to 0 aurora_loopback ]
   set gt_qpllclk_quad1_in [ create_bd_port -dir I gt_qpllclk_quad1_in ]
   set gt_qpllrefclk_quad1_in [ create_bd_port -dir I gt_qpllrefclk_quad1_in ]
   set gt_qplllock_quad1_in [ create_bd_port -dir I gt_qplllock_quad1_in ]
@@ -1896,6 +1899,7 @@ proc create_root_design { parentCell } {
   connect_bd_net -net Aurora_gt0_qpllrefclklost_out [get_bd_ports gt0_qpllrefclklost_out] [get_bd_pins Aurora/gt0_qpllrefclklost_out]
   connect_bd_net -net Aurora_gt_qpllclk_quad2_out [get_bd_ports gt_qpllclk_quad2_out] [get_bd_pins Aurora/gt_qpllclk_quad2_out]
   connect_bd_net -net Aurora_gt_qpllrefclk_quad2_out [get_bd_ports gt_qpllrefclk_quad2_out] [get_bd_pins Aurora/gt_qpllrefclk_quad2_out]
+  connect_bd_net -net aurora_loopback_1 [get_bd_ports aurora_loopback] [get_bd_pins Aurora/loopback_in]
   connect_bd_net -net gt_qpllclk_quad1_in_1 [get_bd_ports gt_qpllclk_quad1_in] [get_bd_pins Aurora/gt_qpllclk_quad1_in]
   connect_bd_net -net gt_qpllrefclk_quad1_in_1 [get_bd_ports gt_qpllrefclk_quad1_in] [get_bd_pins Aurora/gt_qpllrefclk_quad1_in]
   connect_bd_net -net gt_qplllock_quad1_in_1 [get_bd_ports gt_qplllock_quad1_in] [get_bd_pins Aurora/gt_qplllock_quad1_in]
