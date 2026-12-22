@@ -254,13 +254,6 @@ eyescanInit(void)
             drp_write(lane, r, 0xFFFF);
         }
 
-        /*
-         * Tweak RX clock/data recovery configuration
-         * Default is +/-200 PPM.
-         * Write register to change this to +/-700 PPM.
-         */
-        showRXCDR(lane);
-        drp_write(lane, 0xAB, 0x8000);
         showRXCDR(lane);
     }
 }
