@@ -1472,7 +1472,7 @@ proc create_hier_cell_Aurora { parentCell nameHier } {
   connect_bd_net -net aurora_64b66b_0_gt_qpllrefclklost_out [get_bd_pins gt0_qpllrefclklost_out] [get_bd_pins aurora_64b66b_0/gt_qpllrefclklost_out] [get_bd_pins aurora_64b66b_1/gt_qpllrefclklost_in] [get_bd_pins aurora_64b66b_4/gt_qpllrefclklost_in]
   connect_bd_net -net aurora_64b66b_0_hard_err [get_bd_pins aurora_64b66b_0/hard_err] [get_bd_pins core_status3/In4]
   connect_bd_net -net aurora_64b66b_0_lane_up [get_bd_pins aurora_64b66b_0/lane_up] [get_bd_pins core_status3/In5]
-  connect_bd_net -net aurora_64b66b_0_mmcm_not_locked_out [get_bd_pins aurora_64b66b_0/mmcm_not_locked_out] [get_bd_pins core_status3/In7]
+  connect_bd_net -net aurora_64b66b_0_mmcm_not_locked_out [get_bd_pins aurora_64b66b_0/mmcm_not_locked_out] [get_bd_pins aurora_64b66b_1/mmcm_not_locked] [get_bd_pins aurora_64b66b_2/mmcm_not_locked] [get_bd_pins aurora_64b66b_3/mmcm_not_locked] [get_bd_pins aurora_64b66b_4/mmcm_not_locked] [get_bd_pins core_status3/In7]
   connect_bd_net -net aurora_64b66b_0_soft_err [get_bd_pins aurora_64b66b_0/soft_err] [get_bd_pins core_status3/In6]
   connect_bd_net -net aurora_64b66b_1_channel_up [get_bd_pins aurora_64b66b_1/channel_up] [get_bd_pins core_status/In0]
   connect_bd_net -net aurora_64b66b_1_crc_pass_fail_n [get_bd_pins aurora_64b66b_1/crc_pass_fail_n] [get_bd_pins core_status/In1]
