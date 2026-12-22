@@ -413,12 +413,17 @@ ioGeneric #(
 // BPM and cell readout
 wire pll_not_locked_out, gt0_qplllock_out, gt0_qpllrefclklost_out, gtxResetOut;
 reg sysGTXreset = 1, sysAuroraReset = 1, auroraReset = 1;
+// Aurora loopback mode (all cores, but 64b66b build only
+//
+// 0: normal, 1: near-end PCS, 2: near-end PMA, 4: far-end PMA, 6: far-end PCS.
+reg [2:0] sysAuroraLoopback = 0;
 
 always @(posedge sysClk) begin
     if (GPIO_STROBES[GPIO_IDX_AURORA_CSR]) begin
-        sysGTXreset    <= GPIO_OUT[0];
-        sysAuroraReset <= GPIO_OUT[1];
-        sysFAenable    <= GPIO_OUT[2];
+        sysGTXreset       <= GPIO_OUT[0];
+        sysAuroraReset    <= GPIO_OUT[1];
+        sysFAenable       <= GPIO_OUT[2];
+        sysAuroraLoopback <= GPIO_OUT[6:4];
     end
 end
 
@@ -439,7 +444,7 @@ assign GPIO_IN[GPIO_IDX_AURORA_CSR] = { 5'b0,
      CELL_CW_AuroraCoreStatus_channel_up, CELL_CCW_AuroraCoreStatus_channel_up,
      BPM_CW_AuroraCoreStatus_channel_up, BPM_CCW_AuroraCoreStatus_channel_up,
      pll_not_locked_out, gt0_qplllock_out, gt0_qpllrefclklost_out, gtxResetOut,
-     5'b0, sysFAenable, sysAuroraReset, sysGTXreset };
+     1'b0, sysAuroraLoopback, 1'b0, sysFAenable, sysAuroraReset, sysGTXreset };
 
 /////////////////////////////////////////////////////////////////////////////
 // Event receiver support
@@ -1459,6 +1464,7 @@ system_aurora_64b66b system_i (
     .auroraRefClk(auRefClk),
     .gtxReset(sysGTXreset),
     .gtxResetOut(gtxResetOut),
+    .aurora_loopback(sysAuroraLoopback),
 
     .GT_DIFF_REFCLK_125_clk_n(MGT_CLK_1_N),
     .GT_DIFF_REFCLK_125_clk_p(MGT_CLK_1_P),
