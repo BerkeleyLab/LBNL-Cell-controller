@@ -18,5 +18,7 @@ int auroraReadoutStats(unsigned int link, int idx, unsigned int *hi, unsigned in
 void auroraReadoutShowStats(int showTimeout);
 void auroraReadoutClearStats(void);
 void auroraWriteCSR(unsigned int csr);
+void auroraSetLoopback(unsigned int mode);
+unsigned int auroraGetLoopback(void);
 
 #endif /* _AURORA_H_ */

@@ -9,6 +9,8 @@
 #define CSR_GTX_RESET       0x1
 #define CSR_AURORA_RESET    0x2
 #define CSR_FA_ENABLE       0x4
+#define CSR_LOOPBACK_SHIFT  4
+#define CSR_LOOPBACK_MASK   (0x7 << CSR_LOOPBACK_SHIFT)
 
 /* Read-only bits */
 #define CSR_GTX_RESET_OUT         0x100
@@ -39,7 +41,20 @@
 
 
 #define RD_CSR()     GPIO_READ(GPIO_IDX_AURORA_CSR)
-#define WR_CSR(v)    GPIO_WRITE(GPIO_IDX_AURORA_CSR,(v))
+#define WR_CSR(v)    GPIO_WRITE(GPIO_IDX_AURORA_CSR,(v) | loopbackBits)
+
+/*
+ * GT loopback mode for all Aurora transceivers, sticky as the reset
+ * operations can't change these bits.
+ *
+ * From the user manual:
+ *     0: normal
+ *     1: near-end PCS
+ *     2: near-end PMA
+ *     4: far-end PMA
+ *     6: far-end PCS
+ */
+static unsigned int loopbackBits;
 
 void
 auroraResetGTX(void)
@@ -132,6 +147,8 @@ auroraReadoutShowStats(int showTimeout)
     if (csr & CSR_GTX_RESET_OUT) printf( "  GTX RESET OUT");
     if (csr & CSR_AURORA_RESET) printf("   Aurora Reset");
     if (csr & CSR_GTX_RESET) printf("   GTX Reset");
+    if (csr & CSR_LOOPBACK_MASK) printf("   GT LOOPBACK %d",
+                         (csr & CSR_LOOPBACK_MASK) >> CSR_LOOPBACK_SHIFT);
     printf("\n");
     for (link = 0 ; link < AURORA_LINK_COUNT ; link++) {
         printf("Link %d %s%s%s   RxCount:%d\n", link,
@@ -154,7 +171,22 @@ auroraReadoutShowStats(int showTimeout)
 void
 auroraWriteCSR(unsigned int csr)
 {
+    loopbackBits = csr & CSR_LOOPBACK_MASK;
     WR_CSR(csr);
+}
+
+void
+auroraSetLoopback(unsigned int mode)
+{
+    loopbackBits = (mode << CSR_LOOPBACK_SHIFT) & CSR_LOOPBACK_MASK;
+    /* Loopback change needs a reset */
+    auroraResetGTX();
+}
+
+unsigned int
+auroraGetLoopback(void)
+{
+    return (RD_CSR() & CSR_LOOPBACK_MASK) >> CSR_LOOPBACK_SHIFT;
 }
 
 void
