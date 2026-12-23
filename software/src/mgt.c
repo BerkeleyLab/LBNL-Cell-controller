@@ -166,8 +166,9 @@ mgtCrankRxAlignerFor(struct rxAligner *rxp)
 
     case S_ALIGNED:
         if (!(csr & CSR_R_RX_ALIGNED)) {
-            printf("EVR CSR %d misaligned after %u us\n", rxp->csrIdx,
-                           MICROSECONDS_SINCE_BOOT() - rxp->whenEntered);
+            printf("EVR CSR %d misaligned (%d) after %u us\n",
+                   rxp->csrIdx, rxp->lostAlignmentCount,
+                   MICROSECONDS_SINCE_BOOT() - rxp->whenEntered);
             rxp->lostAlignmentCount++;
             rxp->state = S_APPLY_RESET;
         }
