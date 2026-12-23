@@ -147,12 +147,14 @@ printDebugFlags()
         const char *name;
         uint32_t   flagValue;
     };
+
     static struct debugFlagsTable debugTable[] = {
         {"DEBUGFLAG_EPICS",                   DEBUGFLAG_EPICS},
-        {"DEBUGFLAG_AWG",                      DEBUGFLAG_AWG},
-        {"DEBUGFLAG_PS_WAVEFORM_RECORDER",    DEBUGFLAG_PS_WAVEFORM_RECORDER},
-        {"DEBUGFLAG_SETPOINTS",               DEBUGFLAG_SETPOINTS},
         {"DEBUGFLAG_TFTP",                    DEBUGFLAG_TFTP},
+        {"DEBUGFLAG_BOOT_FLASH",              DEBUGFLAG_BOOT_FLASH},
+        {"DEBUGFLAG_PS_WAVEFORM_RECORDER",    DEBUGFLAG_PS_WAVEFORM_RECORDER},
+        {"DEBUGFLAG_AWG",                     DEBUGFLAG_AWG},
+        {"DEBUGFLAG_SETPOINTS",               DEBUGFLAG_SETPOINTS},
         {"DEBUGFLAG_IIC_PROC",                DEBUGFLAG_IIC_PROC},
         {"DEBUGFLAG_SHOW_FREQUENCY_COUNTERS", DEBUGFLAG_SHOW_FREQUENCY_COUNTERS},
         {"DEBUGFLAG_SHOW_PS_SETPOINTS",       DEBUGFLAG_SHOW_PS_SETPOINTS},
@@ -161,12 +163,16 @@ printDebugFlags()
         {"DEBUGFLAG_SHOW_MGT_RESETS",         DEBUGFLAG_SHOW_MGT_RESETS},
         {"DEBUGFLAG_SHOW_RX_ALIGNER",         DEBUGFLAG_SHOW_RX_ALIGNER},
         {"DEBUGFLAG_SI570_SETTING",           DEBUGFLAG_SI570_SETTING},
+        {"DEBUGFLAG_SHOW_FOFB_HEX",           DEBUGFLAG_SHOW_FOFB_HEX},
+        {"DEBUGFLAG_SHOW_FMPS_HEX",           DEBUGFLAG_SHOW_FMPS_HEX},
         {"DEBUGFLAG_SHOW_MGT_SWITCH",         DEBUGFLAG_SHOW_MGT_SWITCH},
-        {"DEBUGFLAG_DUMP_MGT_SWITCH",         DEBUGFLAG_DUMP_MGT_SWITCH}
+        {"DEBUGFLAG_DUMP_MGT_SWITCH",         DEBUGFLAG_DUMP_MGT_SWITCH},
     };
+
     printf("Debug flags available:\n");
     for (uint8_t i = 0 ; i < sizeof debugTable / sizeof debugTable[0] ; i++) {
-        printf("%30s -- 0x%8x\n", debugTable[i].name, debugTable[i].flagValue);
+        printf("%40s -- 0x%08x\n", debugTable[i].name, debugTable[i].flagValue);
     }
+
     return;
 }
