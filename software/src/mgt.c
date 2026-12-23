@@ -143,6 +143,7 @@ mgtCrankRxAlignerFor(struct rxAligner *rxp)
         if ((MICROSECONDS_SINCE_BOOT() - rxp->whenEntered) > 200) {
             rxp->state = S_CONFIRM_ALIGNMENT;
         }
+        break;
 
     case S_CONFIRM_ALIGNMENT:
     // FIXME: CHECK RESET DONE TOO?
