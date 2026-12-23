@@ -12,7 +12,7 @@
 #define CSR_LOOPBACK_SHIFT  4
 #define CSR_LOOPBACK_MASK   (0x7 << CSR_LOOPBACK_SHIFT)
 
-/* Read-only bits */
+/* Aurora CSR Read-only bits */
 #define CSR_GTX_RESET_OUT         0x100
 #define CSR_GT0_QPLL_REFCLKLOST   0x200
 #define CSR_GT0_QPLL_LOCK         0x400
@@ -39,8 +39,15 @@
 #define CSR_CELL_CW_HARD_ERR      0x2000000
 #define CSR_BPM_TEST_HARD_ERR     0x4000000
 
+/* Aurora lane/PLL status (read-only) */
+#define CSR2_LANE_UP_SHIFT        0
+#define CSR2_GT_PLL_LOCK_SHIFT    8
+#define CSR2_QUAD115_QPLL_LOCK    (1 << 16)
+#define CSR2_QUAD115_REFCLKLOST   (1 << 17)
 
 #define RD_CSR()     GPIO_READ(GPIO_IDX_AURORA_CSR)
+#define RD_CSR2()    GPIO_READ(GPIO_IDX_AURORA2_CSR)
+
 #define WR_CSR(v)    GPIO_WRITE(GPIO_IDX_AURORA_CSR,(v) | loopbackBits)
 
 /*
@@ -142,6 +149,7 @@ auroraReadoutShowStats(int showTimeout)
     unsigned int link, i;
     unsigned int hi, lo;
     uint32_t csr = RD_CSR();
+    uint32_t csr2 = RD_CSR2();
 
     printf("AURORA CSR: %04x:%04X", csr >> 16, csr & 0xFFFF);
     if (csr & CSR_GTX_RESET_OUT) printf( "  GTX RESET OUT");
@@ -150,11 +158,17 @@ auroraReadoutShowStats(int showTimeout)
     if (csr & CSR_LOOPBACK_MASK) printf("   GT LOOPBACK %d",
                          (csr & CSR_LOOPBACK_MASK) >> CSR_LOOPBACK_SHIFT);
     printf("\n");
+    printf("AURORA STATUS: %04x:%04X   Quad 115 QPLL %s%s\n",
+                                csr2 >> 16, csr2 & 0xFFFF,
+                                csr2 & CSR2_QUAD115_QPLL_LOCK ? "locked" : "NOT LOCKED",
+                                csr2 & CSR2_QUAD115_REFCLKLOST ? ", REFCLK LOST" : "");
     for (link = 0 ; link < AURORA_LINK_COUNT ; link++) {
-        printf("Link %d %s%s%s   RxCount:%d\n", link,
+        printf("Link %d %s%s%s   lane %s, GT PLL %s   RxCount:%d\n", link,
                                 csr & (1 << (LINK_UP_SHIFT + link)) ? "UP" : "DOWN",
                                 csr & (1 << (SOFT_ERR_SHIFT + link)) ? ", SOFT ERROR" : "",
                                 csr & (1 << (HARD_ERR_SHIFT + link)) ? ", HARD ERROR" : "",
+                                csr2 & (1 << (CSR2_LANE_UP_SHIFT + link)) ? "up" : "DOWN",
+                                csr2 & (1 << (CSR2_GT_PLL_LOCK_SHIFT + link)) ? "locked" : "NOT LOCKED",
                                 auroraReadoutCount(link));
         if (showTimeout) {
             for (i = 0 ; i < AURORA_LINK_READOUT_COUNT ; i++) {
