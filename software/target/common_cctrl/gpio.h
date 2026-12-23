@@ -37,6 +37,7 @@
 #define GPIO_IDX_ERROR_CONVERT_RDATA_LO   22 // Converted value LSBs(R)
 #define GPIO_IDX_DSP_CSR                  23 // DSP control(W)/status(R)
 #define GPIO_IDX_FOFB_CSR                 24 // FOFB control(R/W)
+#define GPIO_IDX_AURORA2_CSR              25 // Aurora lane/PLL status(R)
 #define GPIO_IDX_ETHERNET0_CSR            28 // First PS QSFP ethernet CSR(R/W)
 #define GPIO_IDX_ETHERNET1_CSR            29 // First PS QSFP ethernet CSR(R/W)
 #define GPIO_IDX_EVR_TLOG_CSR             30 // Event logger CSR(R/W)

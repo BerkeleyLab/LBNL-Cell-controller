@@ -1031,6 +1031,21 @@ wire gt_qpllrefclk_quad1;
 wire gt_qplllock_quad1;
 wire gt_qpllrefclklost_quad1;
 
+// Aurora lane and transceiver PLL status. Link order as in the
+// Aurora CSR:
+//    0 BPM_CCW, 1 BPM_CW, 2 CELL_CCW, 3 CELL_CW, 4 BPM_TEST.
+//    [17:16]: quad 115 QPLL (Aurora CELL_CCW/CELL_CW, 64b66b build only).
+assign GPIO_IN[GPIO_IDX_AURORA2_CSR] = { 14'b0,
+     gt_qpllrefclklost_quad1, gt_qplllock_quad1,
+     3'b0,
+     BPM_TEST_AuroraCoreStatus_gt_pll_lock,
+     CELL_CW_AuroraCoreStatus_gt_pll_lock, CELL_CCW_AuroraCoreStatus_gt_pll_lock,
+     BPM_CW_AuroraCoreStatus_gt_pll_lock, BPM_CCW_AuroraCoreStatus_gt_pll_lock,
+     3'b0,
+     BPM_TEST_AuroraCoreStatus_lane_up,
+     CELL_CW_AuroraCoreStatus_lane_up, CELL_CCW_AuroraCoreStatus_lane_up,
+     BPM_CW_AuroraCoreStatus_lane_up, BPM_CCW_AuroraCoreStatus_lane_up };
+
 generate
 if (AURORA_TYPE == "64b66b") begin
 aurora_quad_b_common aurora_quad115_common (
